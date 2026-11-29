@@ -11,9 +11,10 @@ const src = path.resolve(here, "../../../src");
 async function readMain() {
   return (await Promise.all(["M5GFX.cpp", "board_detect/detection_package.inl", "board_detect/detection_integration.inl"].map((name) => fs.readFile(path.join(src, name), "utf8")))).join("\n");
 }
-import { body, compileRun } from "./detect_host_helpers.js";
+import { body, compilerAvailable, compileRun } from "./detect_host_helpers.js";
 
-test("production attempt yields before construction and preserves adoption and rollback semantics", async () => {
+test("production attempt yields before construction and preserves adoption and rollback semantics", async (t) => {
+  if (!compilerAvailable(t)) return;
   const main = await readMain();
   const attempt = body(main, "static board_detect::detect_outcome_t run_detection_attempt(");
   const finish = body(main, "static board_detect::detect_outcome_t construct_and_adopt(");
@@ -66,11 +67,13 @@ const int detection_i2c_port=0;
 template<class Adopt> board_detect::detect_outcome_t construct_and_adopt(board_detect::board_result_t& result, board_detect::detect_outcome_t outcome, board_detect::detection_transaction_t& transaction, board_t representative_board, Adopt adopt) ${finish}
 template<class Adopt> board_detect::detect_outcome_t run_detection_attempt(const board_detect::board_detector_t* const* detectors, const board_detect::detect_request_t& request, bool final_attempt, Adopt adopt) ${attempt}
 struct M5GFX {
+ static board_t _detected_board;
  board_t _board=board_t::board_unknown,_board_candidate=board_t::board_unknown;
  board_t getBoard() const {return _board;}
  board_t getCandidateBoard() const ${candidateGetter}
  void project(const board_detect::detect_outcome_t& outcome) { ${projection} }
 };
+board_t M5GFX::_detected_board=board_t::board_unknown;
 int main() {
  using namespace board_detect;
  const board_desc_t desc={{1,"member",0},{-1},{nullptr,0}};
@@ -90,6 +93,7 @@ int main() {
   const bool success=failure==0 && !yields;
   M5GFX standalone;standalone.project(out);
   assert(standalone.getBoard()==(success?board_t::member:board_t::board_unknown));
+  assert(M5GFX::_detected_board==standalone.getBoard());
   assert(standalone.getCandidateBoard()==(provisional&&!success?board_t::member:board_t::board_unknown));
   assert(out.adopted==success);
   assert(out.verdict==(provisional ? verdict_t::candidate : verdict_t::confirmed));
@@ -134,7 +138,8 @@ int main() {
 `, "attempt");
 });
 
-test("public config stores the next preference and warns after either successful or failed init", async () => {
+test("public config stores the next preference and warns after either successful or failed init", async (t) => {
+  if (!compilerAvailable(t)) return;
  const main=await readMain();
  const header=await fs.readFile(path.join(src,"M5GFX.h"),"utf8");
  const setter=body(main,"void M5GFX::setDetectConfig(");
@@ -164,7 +169,8 @@ int main(){M5GFX gfx;detect_config_t cfg;assert(gfx.getDetectConfig().fallback_b
 `,"public config");
 });
 
-test("production init restores panel according to adoption independently of verdict", async () => {
+test("production init restores panel according to adoption independently of verdict", async (t) => {
+  if (!compilerAvailable(t)) return;
   const main = await readMain();
   const start = main.indexOf("        if (!package.keep_panel_during_attempt ||");
   assert.ok(start >= 0);
@@ -189,7 +195,8 @@ test("production init restores panel according to adoption independently of verd
   ].join("\n"), "panel restoration");
 });
 
-test("setup rejection lists preserve all historical board groups", async () => {
+test("setup rejection lists preserve all historical board groups", async (t) => {
+  if (!compilerAvailable(t)) return;
   const reject = body(await readMain(), "static bool reject_detected_setup(");
   const groups = [
     ["board_M5StickCPlus"],

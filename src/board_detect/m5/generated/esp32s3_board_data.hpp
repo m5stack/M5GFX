@@ -1,5 +1,5 @@
 // Generated from extras/board_spec; do not edit by hand.
-// Regenerate in extras/board_spec: node cli/spec.js emit-wiring
+// Regenerate in extras/board_spec: npm run generate
 // Unspecified values use target-specific unknown or sentinel values.
 // Precedence: board value > part default > panel-class default.
 #pragma once
@@ -434,7 +434,7 @@ namespace paperdiy {
   constexpr std::int8_t display_spv = 17;
   constexpr std::int8_t display_ckv = 18;
   constexpr std::int8_t display_sph = 13;
-  constexpr std::int8_t display_oe = 45;
+  constexpr std::int8_t display_oe = -1;
   constexpr std::int8_t display_le = 15;
   constexpr std::int8_t display_cl = 16;
   constexpr std::int8_t internal_i2c_sda = 41;

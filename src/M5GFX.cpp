@@ -110,6 +110,7 @@ namespace m5gfx
   static constexpr char LIBRARY_NAME[] = "M5GFX";
 
   M5GFX* M5GFX::_instance = nullptr;
+  board_t M5GFX::_detected_board = board_t::board_unknown;
 
   M5GFX::M5GFX(void) : LGFX_Device()
   {
@@ -138,6 +139,49 @@ namespace m5gfx
   static constexpr std::uint8_t m5pm1_i2c_addr = 0x6E; // M5PM1 device i2c address
 
 #if defined (CONFIG_IDF_TARGET_ESP32P4)
+  // The Hub drives its LCD backlight from PM1 GPIO3 (PWM channel 0); the PM1 is
+  // on the same internal bus as the rest of the board peripherals.
+  struct Light_M5StamP4XHub : public lgfx::ILight
+  {
+    Light_M5StamP4XHub(int port, int sda, int scl, std::uint8_t addr, std::uint32_t freq)
+    : _port(port), _sda(sda), _scl(scl), _addr(addr), _freq(freq) {}
+
+    bool init(uint8_t brightness) override
+    {
+      lgfx::i2c::init(_port, _sda, _scl);
+      // Keep the PM1 awake: its I2C idle sleep and watchdog would stop the PWM.
+      lgfx::i2c::writeRegister8(_port, _addr, 0x09, 0x00, 0, _freq);
+      lgfx::i2c::writeRegister8(_port, _addr, 0x0A, 0x00, 0, _freq);
+      // GPIO3 -> PWM peripheral (special function) with a push-pull driver.
+      lgfx::i2c::writeRegister8(_port, _addr, 0x16, 0xC0, 0x3F, _freq);
+      lgfx::i2c::bitOff(_port, _addr, 0x13, 1u << 3, _freq);
+      static constexpr std::uint16_t pwm_freq = 5000;
+      const uint8_t freq_data[] = {
+        0x34, static_cast<uint8_t>(pwm_freq), static_cast<uint8_t>(pwm_freq >> 8)
+      };
+      lgfx::i2c::transactionWrite(_port, _addr, freq_data, sizeof(freq_data), _freq);
+      setBrightness(brightness);
+      return true;
+    }
+
+    void setBrightness(uint8_t brightness) override
+    {
+      const std::uint16_t duty = (brightness * 4095u) / 255u;
+      // High byte bit4 enables the channel; duty 0 also disables it.
+      const uint8_t duty_data[] = {
+        0x30, static_cast<uint8_t>(duty),
+        static_cast<uint8_t>((duty >> 8) | (duty ? 0x10 : 0x00))
+      };
+      lgfx::i2c::transactionWrite(_port, _addr, duty_data, sizeof(duty_data), _freq);
+    }
+  private:
+    int _port;
+    int _sda;
+    int _scl;
+    std::uint8_t _addr;
+    std::uint32_t _freq;
+  };
+
   struct Light_M5CoreP4X : public lgfx::ILight
   {
     Light_M5CoreP4X(int port, int sda, int scl, std::uint8_t addr, std::uint32_t freq)
@@ -854,9 +898,11 @@ namespace m5gfx
     _board_candidate = board_t::board_unknown;
     if (getBoard() != board_t::board_unknown)
     {
+      _detected_board = _fixed_board != board_t::board_unknown ? _fixed_board : getBoard();
       return true;
     }
 
+    _detected_board = board_t::board_unknown;
     _fixed_board = board_t::board_unknown;
     if (_detect_config.fixed_board != board_t::board_unknown)
     {
@@ -866,6 +912,8 @@ namespace m5gfx
       {
         // Acceptance is independent of display construction; a failed init may retry.
         _fixed_board = _detect_config.fixed_board;
+        // Accessories need the accepted identity even if display startup fails.
+        _detected_board = _fixed_board;
         const auto outcome = run_fixed_startup_session(*entry, use_reset,
           [this](board_detect::m5::display_parts_t& parts, board_t representative_board)
           {
@@ -874,6 +922,7 @@ namespace m5gfx
           });
         if (!outcome.adopted) { return false; }
         _board = _fixed_board;
+        wait_panel_ready();
         return _init_adopted_panel(use_clear);
       }
 #endif
@@ -967,6 +1016,7 @@ namespace m5gfx
     if (outcome.result.candidate != nullptr)
     { _board_candidate = static_cast<board_t>(outcome.result.candidate->id); }
     _board = board;
+    _detected_board = board;
     if (board != board_t::board_unknown) { _board_candidate = board_t::board_unknown; }
 
 #if defined ( ARDUINO_M5STACK_ATOM ) || defined ( ARDUINO_M5Stack_ATOM )
@@ -986,6 +1036,7 @@ namespace m5gfx
         nvs_close(nvs_handle);
       }
     }
+    if (outcome.adopted) { wait_panel_ready(); }
 
 #else
     // Unsupported chips return an unknown board; build hints are ignored.
@@ -1087,9 +1138,11 @@ namespace m5gfx
     case board_M5AirQ:         title = "M5AirQ";         break;
     case board_M5VAMeter:      title = "M5VAMeter";      break;
     case board_M5StamPLC:      title = "M5StamPLC";      break;
+    case board_M5StamP4XHub:   title = "M5StamP4XHub";   break;
     case board_M5Tab5:         title = "M5Tab5";         break;
     case board_M5Tab5X:        title = "M5Tab5X";        break;
     case board_M5UnitPoEP4:    title = "M5UnitPoEP4";    break;
+    case board_M5UnitPoEP4X:   title = "M5UnitPoEP4X";   break;
     case board_ArduinoNessoN1: title = "ArduinoNessoN1"; break;
     default:                   title = "M5GFX";          break;
     }
@@ -1182,6 +1235,7 @@ namespace m5gfx
       h = 240;
       break;
 
+    case board_M5StamP4XHub:
     case board_M5Tab5:
     case board_M5Tab5X:
       w = 720;
@@ -1235,6 +1289,7 @@ namespace m5gfx
     panel(_panel_last.get());
 
     _board = board;
+    _detected_board = board;
     return LGFX_Device::init_impl(use_reset, use_clear);
   }
 

@@ -3,6 +3,7 @@
   "id": "m5stack_corematrix",
   "name": "M5CoreMatrix",
   "official_name": "M5Stack CoreMatrix",
+  "official_name_verified": true,
   "aliases": [
     "corematrix",
     "core matrix"
@@ -19,6 +20,14 @@
     },
     "storage": {
       "sd": true
+    },
+    "links": {
+      "product": "https://docs.m5stack.com/en/core/CoreMatrix",
+      "schematic": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1274/CoreMatrix_V0.7_SCH_PDF_20260609.pdf",
+      "verified": {
+        "product": "datasheet",
+        "schematic": "datasheet"
+      }
     }
   },
   "pins": {
@@ -60,6 +69,24 @@
       "roles": [
         "conn:mbus.4"
       ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "5": {
+      "roles": [
+        "conn:mbus.8"
+      ],
+      "note": "DAC on the official M5-Bus pin map.",
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "6": {
+      "roles": [
+        "conn:mbus.10"
+      ],
+      "note": "DAC on the official M5-Bus pin map.",
       "verified": {
         "roles": "generated"
       }
@@ -132,7 +159,7 @@
       "roles": [
         "bus:sdmmc.clk",
         "dev:sd.clk",
-        "conn:mbus.12"
+        "conn:mbus.11"
       ],
       "verified": {
         "roles": "generated"
@@ -142,7 +169,7 @@
       "roles": [
         "bus:sdmmc.d0",
         "dev:sd.d0",
-        "conn:mbus.10"
+        "conn:mbus.9"
       ],
       "verified": {
         "roles": "generated"
@@ -152,7 +179,7 @@
       "roles": [
         "bus:sdmmc.cmd",
         "dev:sd.cmd",
-        "conn:mbus.8"
+        "conn:mbus.7"
       ],
       "verified": {
         "roles": "generated"
@@ -326,11 +353,6 @@
     },
     "mbus": {
       "type": "mbus",
-      "positions": {
-        "7": "nc",
-        "9": "nc",
-        "11": "nc"
-      },
       "shared_gpio": [
         "19",
         "20"
