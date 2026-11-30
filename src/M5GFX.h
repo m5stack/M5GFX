@@ -51,9 +51,20 @@
 #include "lgfx/v1/LGFX_Sprite.hpp"
 #include "lgfx/v1/LGFX_Button.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 #include <memory>
+
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+namespace lgfx
+{
+inline namespace v1
+{
+  struct Panel_DSI;
+}
+}
+#endif
 
 namespace m5gfx
 {
@@ -207,17 +218,25 @@ namespace m5gfx
 #if defined ( ESP_PLATFORM )
     std::shared_ptr<lgfx::IBus> _bus_last;
     std::shared_ptr<lgfx::ILight> _light_last;
+#if defined ( CONFIG_IDF_TARGET_ESP32P4 )
+    lgfx::Panel_DSI* _dsi_panel = nullptr;
+#endif
 #endif
     std::vector<DisplayState> _displayStateStack;
     board_t _board_candidate = board_t::board_unknown;
     detect_config_t _detect_config;
     bool _detect_started = false;
     board_t _fixed_board = board_t::board_unknown;
+    uint8_t _buffer_count = 1;
 
     bool init_impl(bool use_reset, bool use_clear) override;
     bool _init_adopted_panel(bool use_clear);
     bool _adopt_detected_parts(lgfx::IBus* bus, lgfx::Panel_Device* panel_part,
-                               lgfx::ILight* light, lgfx::ITouch* touch);
+                               lgfx::ILight* light, lgfx::ITouch* touch
+#if defined ( CONFIG_IDF_TARGET_ESP32P4 )
+                             , lgfx::Panel_DSI* dsi_panel = nullptr
+#endif
+                              );
     void _set_backlight(lgfx::ILight* bl);
     void _set_pwm_backlight(int16_t pin, uint8_t ch, uint32_t freq = 12000, bool invert = false, uint8_t offset = 0);
 
@@ -238,6 +257,12 @@ namespace m5gfx
     void setDetectConfig(const detect_config_t& config);
     /// Returns the stored settings, as requested.
     const detect_config_t& getDetectConfig(void) const { return _detect_config; }
+    /// Sets the frame buffer count requested for a detected panel (currently Panel_DSI only).
+    /// Must be called before init(); clamped to 1..3.
+    void setBufferCount(uint8_t count) { _buffer_count = std::max<uint8_t>(1, std::min<uint8_t>(count, 3)); }
+    /// Returns the requested frame buffer count. The allocated count is getBufferCount() of the panel;
+    /// cast getPanel() to lgfx::Panel_DSI* only when the board is known to use a DSI panel.
+    uint8_t getBufferCount(void) const { return _buffer_count; }
 
     void progressBar(int x, int y, int w, int h, uint8_t val);
     void pushState(void);

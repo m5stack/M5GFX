@@ -860,10 +860,17 @@ namespace m5gfx
 #include "board_detect/detection_integration.inl"
 
   bool M5GFX::_adopt_detected_parts(lgfx::IBus* bus, lgfx::Panel_Device* panel_part,
-                                    lgfx::ILight* light, lgfx::ITouch* touch)
+                                    lgfx::ILight* light, lgfx::ITouch* touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                  , lgfx::Panel_DSI* dsi_panel
+#endif
+                                   )
   {
     _bus_last.reset(bus);
     _panel_last.reset(panel_part);
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    _dsi_panel = dsi_panel;
+#endif
     _light_last.reset(light);
     _touch_last.reset(touch);
     if (light != nullptr && panel_part != nullptr) { panel_part->setLight(light); }
@@ -918,7 +925,11 @@ namespace m5gfx
           [this](board_detect::m5::display_parts_t& parts, board_t representative_board)
           {
             return !reject_detected_setup(representative_board)
-                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch);
+                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                       , parts.dsi_panel
+#endif
+                                        );
           });
         if (!outcome.adopted) { return false; }
         _board = _fixed_board;
@@ -1002,7 +1013,11 @@ namespace m5gfx
           [this](board_detect::m5::display_parts_t& parts, board_t representative_board)
           {
             return !reject_detected_setup(representative_board)
-                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch);
+                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                       , parts.dsi_panel
+#endif
+                                        );
           });
         if (!package.keep_panel_during_attempt || !result.adopted)
         {
@@ -1047,6 +1062,13 @@ namespace m5gfx
 
   bool M5GFX::_init_adopted_panel(bool use_clear)
   {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      auto detail = _dsi_panel->config_detail();
+      detail.fb_num = _buffer_count;
+      _dsi_panel->config_detail(detail);
+    }
+#endif
     // Detection and preparation have already handled reset. Construction
     // and panel initialisation must not pulse it again.
     if (false == LGFX_Device::init_impl(false, use_clear)) {

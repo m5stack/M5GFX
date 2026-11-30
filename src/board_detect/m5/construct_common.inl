@@ -407,7 +407,7 @@ namespace m5
 
 #if defined (CONFIG_IDF_TARGET_ESP32P4)
   template <class PanelT>
-  lgfx::Panel_Device* make_dsi_panel(const dsi_panel_desc_t& desc, lgfx::IBus* bus)
+  lgfx::Panel_DSI* make_dsi_panel(const dsi_panel_desc_t& desc, lgfx::IBus* bus)
   {
     auto target = new PanelT();
     auto detail = target->config_detail();
@@ -419,7 +419,8 @@ namespace m5
     detail.vsync_pulse_width = desc.vsync_pulse_width;
     detail.vsync_front_porch = desc.vsync_front_porch;
     target->config_detail(detail);
-    return apply_panel_desc(target, desc.panel, bus);
+    apply_panel_desc(target, desc.panel, bus);
+    return target;
   }
 #endif
 
@@ -499,6 +500,10 @@ namespace m5
   {
     std::unique_ptr<lgfx::IBus> bus;
     std::unique_ptr<lgfx::Panel_Device> panel;
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    lgfx::Panel_DSI* dsi_panel = nullptr;
+    void set_dsi_panel(lgfx::Panel_DSI* p) { panel.reset(p); dsi_panel = p; }
+#endif
     std::unique_ptr<lgfx::ILight> light;
     std::unique_ptr<lgfx::ITouch> touch;
 
@@ -513,6 +518,10 @@ namespace m5
     if (parts == nullptr || !bus || !panel) { return false; }
     parts->bus = bus.release();
     parts->panel = panel.release();
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    parts->dsi_panel = dsi_panel;
+    dsi_panel = nullptr;
+#endif
     parts->light = light.release();
     parts->touch = touch.release();
     return true;
