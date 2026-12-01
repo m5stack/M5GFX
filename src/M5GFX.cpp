@@ -1318,6 +1318,28 @@ namespace m5gfx
 
 #endif  /// end of if defined (ESP_PLATFORM)
 
+  bool M5GFX::setDrawBuffer(size_t index)
+  {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      return _dsi_panel->setDrawBuffer(index);
+    }
+#endif
+    (void)index;
+    return false;
+  }
+
+  bool M5GFX::setVisibleBuffer(size_t index)
+  {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      return _dsi_panel->setVisibleBuffer(index);
+    }
+#endif
+    (void)index;
+    return false;
+  }
+
   void M5GFX::progressBar(int x, int y, int w, int h, uint8_t val)
   {
     drawRect(x, y, w, h, 0x09F1);

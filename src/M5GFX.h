@@ -263,6 +263,16 @@ namespace m5gfx
     /// Returns the requested frame buffer count. The allocated count is getBufferCount() of the panel;
     /// cast getPanel() to lgfx::Panel_DSI* only when the board is known to use a DSI panel.
     uint8_t getBufferCount(void) const { return _buffer_count; }
+    /// Select the buffer later drawing writes into. false when this is not the detected DSI panel
+    /// or the index is out of range. Does not change which buffer is shown.
+    bool setDrawBuffer(size_t index);
+    /// Select the buffer the panel scans. false when this is not the detected DSI panel, before a
+    /// successful init, or when index is out of range. Not safe from an ISR.
+    /// A raw write to the draw buffer (getBuffer()) must be passed to display(x, y, w, h) before showing that buffer. A raw write to another buffer must make that buffer the draw buffer first, then call display.
+    /// esp_lcd_dpi_panel_register_event_callbacks replaces the callback this wait uses.
+    /// IDF without on_frame_buf_complete (5.5.0-5.5.4, 6.0.0-6.0.2), built for ESP32-P4 rev3+,
+    /// delivers the notice from VSYNC, so the previous buffer may still be scanned.
+    bool setVisibleBuffer(size_t index);
 
     void progressBar(int x, int y, int w, int h, uint8_t val);
     void pushState(void);
