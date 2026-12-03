@@ -265,14 +265,29 @@ namespace m5gfx
     uint8_t getBufferCount(void) const { return _buffer_count; }
     /// Select the buffer later drawing writes into. false when this is not the detected DSI panel
     /// or the index is out of range. Does not change which buffer is shown.
-    bool setDrawBuffer(size_t index);
-    /// Select the buffer the panel scans. false when this is not the detected DSI panel, before a
-    /// successful init, or when index is out of range. Not safe from an ISR.
+    bool setDrawBufferIndex(size_t index);
+    /// Select the buffer the panel scans. Returns false when this is not the detected DSI panel,
+    /// before a successful init, when index is out of range, when switching to another buffer while
+    /// refresh notice is unbound, on draw_bitmap failure (shown buffer record unchanged, though
+    /// pending wait count may be cleared and draw buffer may be written back), or when waiting for
+    /// the refresh notice times out (~100 ms; request accepted and recorded with pending range
+    /// written back before waiting when index is also the draw buffer — call again with the same
+    /// index and no intervening call for another valid index, even a failed one, to finish waiting).
+    /// When initialized and notice-bound, with no intervening call for another valid index between
+    /// setVisibleBufferIndex() and getVisibleBufferIndex(), a valid getVisibleBufferIndex()
+    /// (!= static_cast<size_t>(-1)) equal to index distinguishes timeout from no-change failure;
+    /// if waiting is abandoned, synchronization is lost and it is unknown when the previous buffer
+    /// is no longer scanned. Not safe from an ISR.
     /// A raw write to the draw buffer (getBuffer()) must be passed to display(x, y, w, h) before showing that buffer. A raw write to another buffer must make that buffer the draw buffer first, then call display.
-    /// esp_lcd_dpi_panel_register_event_callbacks replaces the callback this wait uses.
+    /// Do not call esp_lcd_dpi_panel_register_event_callbacks() on the panel handle while using
+    /// setVisibleBufferIndex(): it replaces the internal callback and causes waits to time out.
     /// IDF without on_frame_buf_complete (5.5.0-5.5.4, 6.0.0-6.0.2), built for ESP32-P4 rev3+,
     /// delivers the notice from VSYNC, so the previous buffer may still be scanned.
-    bool setVisibleBuffer(size_t index);
+    bool setVisibleBufferIndex(size_t index);
+    /// Recorded index of the buffer selected for scanning on the detected DSI panel, or
+    /// static_cast<size_t>(-1) when this is not the detected DSI panel or before a successful init.
+    /// Reflects the recorded selection, not a hardware readback of the buffer currently scanned.
+    size_t getVisibleBufferIndex(void) const;
 
     void progressBar(int x, int y, int w, int h, uint8_t val);
     void pushState(void);
