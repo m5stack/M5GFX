@@ -866,8 +866,9 @@ namespace m5gfx
 #endif
                                    )
   {
-    _bus_last.reset(bus);
+    // Panel first: a replaced panel's destructor may still use the old bus and light.
     _panel_last.reset(panel_part);
+    _bus_last.reset(bus);
 #if defined (CONFIG_IDF_TARGET_ESP32P4)
     _dsi_panel = dsi_panel;
 #endif

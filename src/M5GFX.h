@@ -213,7 +213,6 @@ namespace m5gfx
       int32_t cursor_x, cursor_y;
     };
 
-    std::shared_ptr<lgfx::Panel_Device> _panel_last;
     std::shared_ptr<lgfx::ITouch> _touch_last;
 #if defined ( ESP_PLATFORM )
     std::shared_ptr<lgfx::IBus> _bus_last;
@@ -222,6 +221,9 @@ namespace m5gfx
     lgfx::Panel_DSI* _dsi_panel = nullptr;
 #endif
 #endif
+    // Declared after the bus and the light so it is destroyed first: the panel destructor
+    // may still use both (Panel_DSI turns the LCD off before stopping its video stream).
+    std::shared_ptr<lgfx::Panel_Device> _panel_last;
     std::vector<DisplayState> _displayStateStack;
     board_t _board_candidate = board_t::board_unknown;
     detect_config_t _detect_config;
