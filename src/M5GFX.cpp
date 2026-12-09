@@ -76,6 +76,7 @@
 #elif defined ( CONFIG_IDF_TARGET_ESP32S3 )
 
 #include "lgfx/v1/panel/Panel_ED2208.hpp"
+#include "lgfx/v1/panel/Panel_PV61522.hpp"
 
 #if defined (CONFIG_SPIRAM_MODE_OCT)
  #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
@@ -1142,6 +1143,7 @@ namespace m5gfx
     case board_M5Paper:        title = "M5Paper";        break;
     case board_M5PaperS3:      title = "M5PaperS3";      break;
     case board_M5PaperDIY:     title = "M5PaperDIY";     break;
+    case board_M5PaperColorMax: title = "M5PaperColorMax"; break;
     case board_M5PaperColor:   title = "M5PaperColor";   break;
     case board_M5PaperMono:    title = "M5PaperMono";    break;
     case board_M5Tough:        title = "M5Tough";        break;
@@ -1186,6 +1188,13 @@ namespace m5gfx
       h = 960;
       pnl_cfg.offset_rotation = 0;
       p->setColorDepth(lgfx::color_depth_t::grayscale_8bit);
+      r = 0;
+      break;
+
+    case board_M5PaperColorMax:
+      w = 1200;
+      h = 1600;
+      pnl_cfg.offset_rotation = 0;
       r = 0;
       break;
 

@@ -576,6 +576,40 @@ namespace m5
 #endif
   }
 
+  static constexpr spi_bus_desc_t bus_papercolormax =
+    spi_bus(static_cast<spi_host_device_t>(specs::papercolormax::bus_host))
+      .with_freq(specs::papercolormax::bus_freq_write, specs::papercolormax::bus_freq_read)
+      .with_pins(wiring::papercolormax::display_sclk, wiring::papercolormax::display_mosi,
+                 wiring::papercolormax::display_miso, wiring::papercolormax::display_dc)
+      .with_three_wire(specs::papercolormax::bus_three_wire)
+      .with_dma_channel(SPI_DMA_CH_AUTO);
+  static constexpr panel_desc_t panel_papercolormax =
+    panel().with_size(specs::papercolormax::panel_pv61522::width,
+                      specs::papercolormax::panel_pv61522::height)
+      .with_offset(specs::papercolormax::panel_pv61522::offset_x,
+                   specs::papercolormax::panel_pv61522::offset_y)
+      .with_pins(wiring::papercolormax::display_cs, wiring::papercolormax::display_rst,
+                 wiring::papercolormax::display_busy)
+      .with_rotation(specs::papercolormax::panel_pv61522::rotation_offset)
+      .with_invert(specs::papercolormax::panel_pv61522::invert)
+      .with_readable(specs::papercolormax::panel_pv61522::readable)
+      .with_bus_shared(true);
+
+  construct_status_t construct_papercolormax(const board_result_t&, display_parts_t* parts)
+  {
+#if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT)) || !defined(CONFIG_SPIRAM_MODE_OCT)
+    (void)parts;
+    ESP_LOGE("M5GFX", "M5PaperColorMax need OPI-PSRAM enabled");
+    return construct_status_t::no_display;
+#else
+    display_parts_owner_t out;
+    out.bus.reset(make_spi_bus(bus_papercolormax));
+    auto* panel = new Panel_PV61522(wiring::papercolormax::display_cs_slave, wiring::papercolormax::display_route);
+    out.panel.reset(apply_panel_desc(panel, panel_papercolormax, out.bus.get()));
+    return construct_status(out.release_to(parts));
+#endif
+  }
+
   static constexpr spi_bus_desc_t bus_papercolor =
     spi_bus(static_cast<spi_host_device_t>(specs::papercolor::bus_host))
       .with_freq(specs::papercolor::bus_freq_write, specs::papercolor::bus_freq_read)

@@ -61,7 +61,7 @@ export function wiringFieldsForRole(board, sourceRole, parts) {
   const sdId = Object.entries(board.devices ?? {}).find(([, device]) => device.kind === "sd")?.[0];
   const kind = deviceRole && board.devices?.[deviceRole[1]]?.kind;
   if (kind === "display" && deviceRole[1] === displayId) {
-    const name = { dc: "display_dc", cs: "display_cs", rst: "display_rst", busy: "display_busy" }[deviceRole[2]];
+    const name = { dc: "display_dc", cs: "display_cs", rst: "display_rst", busy: "display_busy", cs_slave: "display_cs_slave", route: "display_route" }[deviceRole[2]];
     if (name) fields.push(name);
   }
   if (kind === "sd" && deviceRole[1] === sdId && board.devices[sdId].bus === board.devices[displayId]?.bus) {
@@ -109,6 +109,9 @@ export function emitM5GFXWiringForMapping(board, parts, mapping) {
   const displayNames = displayBus?.kind === "parallel_epd"
     ? PARALLEL_EPD_SIGNALS
     : ["sclk", "mosi", "miso", ...(hasQuad ? quadNames : []), "dc", "cs", "rst", "busy"];
+  for (const signal of ["cs_slave", "route"]) {
+    if (assigned[`display_${signal}`] !== undefined) displayNames.push(signal);
+  }
   const display = Object.fromEntries(displayNames.map((name) => [name, value(`display_${name}`)]));
   const sdDevice = Object.values(board.devices ?? {}).find((device) => device.kind === "sd");
   const sharesSdBus = sdDevice && sdDevice.bus === displayDevice?.bus;
@@ -135,6 +138,7 @@ export function emitM5GFXWiringForMapping(board, parts, mapping) {
     resetGpio = display.rst;
   }
   const hold = sharedSd ? [sharedSd.sd_cs, display.cs] : [display.cs ?? -1];
+  if (display.cs_slave !== undefined) hold.push(display.cs_slave);
   return {
     mapping,
     display,

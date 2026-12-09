@@ -54,6 +54,9 @@ construct_status_t construct_paper(const board_result_t &, display_parts_t *) {
 construct_status_t construct_papercolor(const board_result_t &, display_parts_t *) {
   std::abort();
 }
+construct_status_t construct_papercolormax(const board_result_t &, display_parts_t *) {
+  std::abort();
+}
 construct_status_t construct_paperdiy(const board_result_t &, display_parts_t *) {
   std::abort();
 }
@@ -148,6 +151,8 @@ inline const char *name(m5gfx::board_detect::m5::construct_fn_t function) {
     return "construct_paper";
   if (function == construct_papercolor)
     return "construct_papercolor";
+  if (function == construct_papercolormax)
+    return "construct_papercolormax";
   if (function == construct_paperdiy)
     return "construct_paperdiy";
   if (function == construct_papermono)

@@ -131,7 +131,7 @@
       "type": "string",
       "enum": ["display", "sd", "touch", "pmic", "io_expander", "sensor", "speaker", "mic", "imu", "rtc", "led_strip", "led", "vibration", "power_hold", "backlight", "camera", "transceiver", "regulator", "button", "usb_uart", "psram"],
       "x-signals": {
-        "display": ["cs", "dc", "rst", "busy", "backlight", "power"],
+        "display": ["cs", "dc", "rst", "busy", "backlight", "power", "cs_slave", "route"],
         "sd": ["clk", "cmd", "d0", "d1", "d2", "d3", "cd", "wp"],
         "touch": ["int", "rst"],
         "pmic": ["int"],

@@ -337,6 +337,24 @@ namespace m5
     no_options(), pins(wiring::papercolor::hold),
   };
 
+  static const pmic_variant_t papercolormax_pmic_variants[] = {
+    pmic_variant_ack_only(pmic_ops::pm1_i2c_addr, 0, ops::list(pmic_ops::papercolormax_power_on),
+                          reg_bit(0, 0), reg_bit(0, 0), ops::no_ops(), ops::no_ops(), 0),
+  };
+  static constexpr board_desc_t desc_papercolormax = {
+    { id(lgfx::board_M5PaperColorMax), "M5PaperColorMax", 0 },
+    i2c_power_confirmed(pmic_ops::pm1_i2c_freq, papercolormax_pmic_variants, pmic_ops::pm1_devices),
+    no_reset(), no_shared_sd(), // RESET is behind the EXT switch; the panel resets under the route lock.
+    display_pins(wiring::papercolormax::display_sclk, wiring::papercolormax::display_mosi,
+                 wiring::papercolormax::display_miso, wiring::papercolormax::display_dc,
+                 wiring::papercolormax::display_cs, wiring::papercolormax::display_rst,
+                 wiring::papercolormax::display_busy),
+    pins(wiring::papercolormax::hold), internal_i2c(wiring::papercolormax::internal_i2c_sda,
+                            wiring::papercolormax::internal_i2c_scl,
+                            wiring::papercolormax::internal_i2c_port),
+    no_options(), no_pins(),
+  };
+
   // Paper family: a parallel EPD on the LCD peripheral, so the description
   // carries no SPI display pins. PaperS3 holds its power-off request line low
   // after confirmation (PWROFF_PULSE, active low); PaperDIY powers the EPD
@@ -588,6 +606,34 @@ namespace m5
   private:
     static const board_def_t* const members_[];
   };
+
+  class papercolormax_detector_t final : public board_detector_t
+  {
+  public:
+    papercolormax_detector_t() : board_detector_t(members_) {}
+    bool signature(probe_ctx_t& ctx) const override
+    {
+      return probe_i2c_ack(ctx, wiring::papercolormax::internal_i2c_sda,
+                           wiring::papercolormax::internal_i2c_scl, pmic_ops::pm1_i2c_addr);
+    }
+    bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
+    {
+      const int sda = wiring::papercolormax::internal_i2c_sda;
+      const int scl = wiring::papercolormax::internal_i2c_scl;
+      std::uint8_t pm1[2], bmi;
+      if (!result || !probe_i2c_read(ctx, sda, scl, pmic_ops::pm1_i2c_addr, 0, pm1, 2, 100000, 0)
+       || (pm1[0] | (pm1[1] << 8)) != pmic_ops::pm1_device_id
+       || !probe_i2c_ack(ctx, sda, scl, 0x32)
+       || !probe_i2c_read(ctx, sda, scl, 0x68, 0, &bmi, 1, 100000, 0) || bmi != 0x24)
+      { return false; }
+      result->assign(&desc_papercolormax);
+      return true;
+    }
+  private:
+    static const board_def_t* const members_[];
+  };
+  const board_def_t* const papercolormax_detector_t::members_[] = { &desc_papercolormax.def, nullptr };
+  static const papercolormax_detector_t papercolormax_detector;
 
   class pm1_ext_family_detector_t final : public board_detector_t
   {
@@ -1212,6 +1258,7 @@ namespace m5
   construct_status_t construct_papermono(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_chaincaptain(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_papercolor(const board_result_t& result, display_parts_t* parts);
+  construct_status_t construct_papercolormax(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_papers3(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_paperdiy(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_cores3(const board_result_t& result, display_parts_t* parts);
@@ -1255,6 +1302,7 @@ namespace m5
     { &desc_papermono, construct_papermono, "board_M5PaperMono", nullptr },
     { &desc_chaincaptain, construct_chaincaptain, "board_M5ChainCaptain", nullptr },
     { &desc_papercolor, construct_papercolor, "board_M5PaperColor", nullptr },
+    { &desc_papercolormax, construct_papercolormax, "board_M5PaperColorMax", nullptr },
     { &desc_papers3, construct_papers3, "board_M5PaperS3", nullptr },
     { &desc_paperdiy, construct_paperdiy, "board_M5PaperDIY", nullptr },
   };

@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "id": "m5papercolormax",
+  "name": "M5PaperColorMax",
+  "official_name": "M5Stack PaperColor Max",
+  "legacy_board_id": 36,
+  "chip": "esp32s3",
+  "spec": {
+    "display": {
+      "resolution": [
+        1200,
+        1600
+      ],
+      "touch": false
+    },
+    "storage": {
+      "psram_mb": 8,
+      "psram_mode": "opi",
+      "flash_mb": 16,
+      "sd": true
+    }
+  },
+  "pins": {
+    "1": {
+      "roles": [
+        "bus:internal_i2c.sda"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "2": {
+      "roles": [
+        "bus:internal_i2c.scl"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "3": {
+      "roles": [
+        "dev:btn_b.in"
+      ],
+      "note": "KEY1 (S2)."
+    },
+    "4": {
+      "roles": [
+        "dev:rtc.int"
+      ]
+    },
+    "6": {
+      "roles": [
+        "dev:epd.cs_slave"
+      ]
+    },
+    "7": {
+      "roles": [
+        "bus:sdmmc.clk",
+        "dev:sd.clk"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "8": {
+      "roles": [
+        "dev:imu.int"
+      ]
+    },
+    "9": {
+      "roles": [
+        "dev:btn_a.in"
+      ],
+      "note": "KEY2 (S3)."
+    },
+    "10": {
+      "roles": [
+        "dev:epd.rst"
+      ]
+    },
+    "11": {
+      "roles": [
+        "dev:epd.busy"
+      ]
+    },
+    "12": {
+      "roles": [
+        "dev:epd.dc"
+      ]
+    },
+    "13": {
+      "roles": [
+        "dev:epd.cs"
+      ]
+    },
+    "14": {
+      "roles": [
+        "bus:main_spi.sclk"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "15": {
+      "roles": [
+        "bus:sdmmc.cmd",
+        "dev:sd.cmd"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "16": {
+      "roles": [
+        "bus:sdmmc.d0",
+        "dev:sd.d0"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "17": {
+      "roles": [
+        "dev:sd.cd"
+      ]
+    },
+    "18": {
+      "roles": [],
+      "note": "IP2312U D1 charging status via Q5 (active low)."
+    },
+    "21": {
+      "roles": [
+        "bus:main_spi.mosi"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    },
+    "26": {
+      "roles": [
+        "dev:psram.cs"
+      ]
+    },
+    "27": {
+      "roles": [
+        "dev:psram.d3"
+      ]
+    },
+    "28": {
+      "roles": [
+        "dev:psram.d2"
+      ]
+    },
+    "30": {
+      "roles": [
+        "dev:psram.clk"
+      ]
+    },
+    "31": {
+      "roles": [
+        "dev:psram.d1"
+      ]
+    },
+    "32": {
+      "roles": [
+        "dev:psram.d0"
+      ]
+    },
+    "33": {
+      "roles": [
+        "dev:psram.d4"
+      ]
+    },
+    "34": {
+      "roles": [
+        "dev:psram.d5"
+      ]
+    },
+    "35": {
+      "roles": [
+        "dev:psram.d6"
+      ]
+    },
+    "36": {
+      "roles": [
+        "dev:psram.d7"
+      ]
+    },
+    "37": {
+      "roles": [
+        "dev:psram.dqs"
+      ]
+    },
+    "38": {
+      "roles": [
+        "bus:audio.data_out",
+        "dev:speaker.data_out"
+      ]
+    },
+    "39": {
+      "roles": [
+        "bus:audio.ws"
+      ]
+    },
+    "40": {
+      "roles": [
+        "bus:audio.data_in",
+        "dev:mic.data_in"
+      ]
+    },
+    "41": {
+      "roles": [
+        "bus:audio.bck"
+      ]
+    },
+    "42": {
+      "roles": [
+        "bus:audio.mck"
+      ]
+    },
+    "45": {
+      "roles": [
+        "dev:speaker.enable"
+      ]
+    },
+    "46": {
+      "roles": [
+        "dev:epd.route"
+      ]
+    },
+    "47": {
+      "roles": [
+        "bus:main_spi.miso"
+      ],
+      "verified": {
+        "roles": "generated"
+      }
+    }
+  },
+  "buses": {
+    "internal_i2c": {
+      "kind": "i2c",
+      "signals": [
+        "sda",
+        "scl"
+      ],
+      "fixed": false,
+      "preferred_host": 1,
+      "freq": 100000,
+      "verified": {
+        "signals": "generated",
+        "preferred_host": "generated",
+        "freq": "generated"
+      }
+    },
+    "main_spi": {
+      "kind": "spi",
+      "signals": [
+        "sclk",
+        "mosi",
+        "miso"
+      ],
+      "fixed": false,
+      "preferred_host": "SPI2_HOST",
+      "freq": 20000000,
+      "freq_read": 1000000,
+      "verified": {
+        "signals": "generated",
+        "preferred_host": "generated",
+        "freq": "generated",
+        "freq_read": "generated"
+      }
+    },
+    "sdmmc": {
+      "kind": "sdmmc",
+      "signals": [
+        "clk",
+        "cmd",
+        "d0"
+      ],
+      "fixed": false
+    },
+    "audio": {
+      "kind": "i2s",
+      "signals": [
+        "mck",
+        "bck",
+        "ws",
+        "data_out",
+        "data_in"
+      ],
+      "fixed": false
+    }
+  },
+  "devices": {
+    "pmic": {
+      "kind": "pmic",
+      "part": "m5pm1",
+      "bus": "internal_i2c",
+      "pins": {
+        "gpio0": {
+          "roles": [],
+          "note": "TF card power enable."
+        },
+        "gpio1": {
+          "roles": [],
+          "note": "E-paper power enable."
+        },
+        "gpio2": {
+          "roles": [],
+          "note": "Active-low wake input from RX8130CE IRQ and the inverted BMI270 INT1."
+        },
+        "gpio3": {
+          "roles": [],
+          "note": "EXT 3.3 V power enable."
+        },
+        "gpio4": {
+          "roles": [],
+          "note": "ES8311 codec and microphone power enable."
+        },
+        "pwrkey": {
+          "roles": [
+            "dev:btn_pwr.in"
+          ]
+        }
+      }
+    },
+    "rtc": {
+      "kind": "rtc",
+      "part": "rx8130",
+      "bus": "internal_i2c"
+    },
+    "btn_a": {
+      "kind": "button",
+      "part": "button",
+      "spec": {
+        "active_low": true,
+        "pull": "external_up"
+      }
+    },
+    "btn_b": {
+      "kind": "button",
+      "part": "button",
+      "spec": {
+        "active_low": true,
+        "pull": "external_up"
+      }
+    },
+    "btn_pwr": {
+      "kind": "button",
+      "part": "button",
+      "spec": {
+        "active_low": true,
+        "pull": "pmic"
+      }
+    },
+    "psram": {
+      "kind": "psram",
+      "part": "psram"
+    },
+    "epd": {
+      "kind": "display",
+      "part": "pv61522",
+      "bus": "main_spi",
+      "spec": {
+        "width": 1200,
+        "height": 1600,
+        "readable": true,
+        "three_wire": false
+      },
+      "note": "G46 selects the panel (low) or EXT (high). G13 selects the left half and G6 the right half."
+    },
+    "sd": {
+      "kind": "sd",
+      "part": "sd_slot",
+      "bus": "sdmmc",
+      "verified": {
+        "bus": "generated"
+      }
+    },
+    "imu": {
+      "kind": "imu",
+      "part": "bmi270",
+      "i2c_addr": "0x68",
+      "bus": "internal_i2c"
+    },
+    "speaker": {
+      "kind": "speaker",
+      "bus": "audio",
+      "note": "ES8311 and AW8737A"
+    },
+    "mic": {
+      "kind": "mic",
+      "bus": "audio",
+      "note": "ES8311 analog microphone"
+    }
+  },
+  "connectors": {}
+}
