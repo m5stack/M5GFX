@@ -219,6 +219,15 @@ sd -1 -1 -1 -1 -1
 display 15 13 14 43 44 12 11
 i2c 3 2 1 hold [47,44,] ops [47,44,] options[]
 entry construct_papercolor board_M5PaperColor 0 0
+36 M5PaperColorMax 0
+power -1 1 100000 0 0 0 1
+device 100000 0 110 0 1 1
+variant 110 0 0 0 0 0 0 0 0 0 0 [6:0,22,0,12;6:0,19,0,2;6:0,17,2,2;6:0,16,2,2;0:100;][][]
+reset 0 -1 0 0 0 0
+sd -1 -1 -1 -1 -1
+display 14 21 47 12 13 10 11
+i2c 1 2 1 hold [13,6,] ops [] options[]
+entry construct_papercolormax board_M5PaperColorMax 0 0
 19 M5PaperS3 0
 power 44 0 0 0 0 0 0
 reset 0 -1 0 0 0 0

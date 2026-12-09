@@ -397,6 +397,23 @@ namespace papercolor {
   constexpr bool touches_opi_pins = false;
 } // namespace papercolor
 
+namespace papercolormax {
+  constexpr std::int8_t display_sclk = 14;
+  constexpr std::int8_t display_mosi = 21;
+  constexpr std::int8_t display_miso = 47;
+  constexpr std::int8_t display_dc = 12;
+  constexpr std::int8_t display_cs = 13;
+  constexpr std::int8_t display_rst = 10;
+  constexpr std::int8_t display_busy = 11;
+  constexpr std::int8_t display_cs_slave = 6;
+  constexpr std::int8_t display_route = 46;
+  constexpr std::int8_t internal_i2c_sda = 1;
+  constexpr std::int8_t internal_i2c_scl = 2;
+  constexpr std::int8_t internal_i2c_port = 1;
+  constexpr std::int8_t hold[] = { 13, 6 };
+  constexpr bool touches_opi_pins = false;
+} // namespace papercolormax
+
 namespace papers3 {
   constexpr std::int8_t display_data0 = 6;
   constexpr std::int8_t display_data1 = 14;
@@ -1193,6 +1210,32 @@ namespace pmic {
 } // namespace pmic
 
 } } } } } // namespace m5gfx::board_detect::m5::specs::papercolor
+
+namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace papercolormax {
+constexpr int bus_host = SPI2_HOST;
+constexpr std::uint32_t bus_freq_write = 20000000;
+constexpr std::uint32_t bus_freq_read = 1000000;
+constexpr bool bus_three_wire = false;
+
+namespace panel_pv61522 {
+  constexpr int width = 1200;
+  constexpr int height = 1600;
+  constexpr int memory_width = setup_sentinel::keep_dimension;
+  constexpr int memory_height = setup_sentinel::keep_dimension;
+  constexpr int offset_x = setup_sentinel::keep_offset;
+  constexpr int offset_y = setup_sentinel::keep_offset;
+  constexpr int rotation_offset = setup_sentinel::keep_u8;
+  constexpr int invert = setup_sentinel::keep_i8;
+  constexpr int readable = 1;
+} // namespace panel_pv61522
+
+namespace pmic {
+  constexpr std::uint8_t i2c_addr = 0x6E;
+  constexpr std::uint32_t i2c_freq = 100000;
+  constexpr std::uint8_t id_reg = 0x0;
+} // namespace pmic
+
+} } } } } // namespace m5gfx::board_detect::m5::specs::papercolormax
 
 namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace papers3 {
 constexpr std::uint32_t bus_speed = 16000000;

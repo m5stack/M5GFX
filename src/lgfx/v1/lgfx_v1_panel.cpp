@@ -5,6 +5,7 @@
 #include "panel/Panel_AMOLED.inl"
 #include "panel/Panel_Device.inl"
 #include "panel/Panel_ED2208.inl"
+#include "panel/Panel_PV61522.inl"
 #include "panel/Panel_EPDiy.inl"
 #include "panel/Panel_GDEW0154D67.inl"
 #include "panel/Panel_GDEW0154M09.inl"
