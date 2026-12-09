@@ -39,8 +39,9 @@
     },
     "3": {
       "roles": [
-        "dev:btn_a.in"
-      ]
+        "dev:btn_b.in"
+      ],
+      "note": "KEY1 (S2)."
     },
     "4": {
       "roles": [
@@ -68,8 +69,9 @@
     },
     "9": {
       "roles": [
-        "dev:btn_b.in"
-      ]
+        "dev:btn_a.in"
+      ],
+      "note": "KEY2 (S3)."
     },
     "10": {
       "roles": [
@@ -121,6 +123,10 @@
       "roles": [
         "dev:sd.cd"
       ]
+    },
+    "18": {
+      "roles": [],
+      "note": "IP2312U D1 charging status via Q5 (active low)."
     },
     "21": {
       "roles": [
@@ -292,6 +298,26 @@
       "part": "m5pm1",
       "bus": "internal_i2c",
       "pins": {
+        "gpio0": {
+          "roles": [],
+          "note": "TF card power enable."
+        },
+        "gpio1": {
+          "roles": [],
+          "note": "E-paper power enable."
+        },
+        "gpio2": {
+          "roles": [],
+          "note": "Active-low wake input from RX8130CE IRQ and the inverted BMI270 INT1."
+        },
+        "gpio3": {
+          "roles": [],
+          "note": "EXT 3.3 V power enable."
+        },
+        "gpio4": {
+          "roles": [],
+          "note": "ES8311 codec and microphone power enable."
+        },
         "pwrkey": {
           "roles": [
             "dev:btn_pwr.in"

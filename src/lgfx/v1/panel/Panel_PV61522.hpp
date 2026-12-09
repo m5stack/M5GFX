@@ -25,7 +25,9 @@ namespace lgfx { inline namespace v1 {
     bool displayBusy() override { return _refreshing.load(); }
     void display(uint_fast16_t, uint_fast16_t, uint_fast16_t, uint_fast16_t) override;
     bool refresh();
+    // Read the panel's TCN75A through the PV61522.
     bool readTemperature(float& celsius);
+    // JP2 uses raw SPI. The display D/C signal on G12 goes to JP3.
     // Call around the entire EXT transaction (including use of shared RESET/BUSY).
     // Returns false when the route is owned. End it on the task that acquired it.
     bool beginExternal();
