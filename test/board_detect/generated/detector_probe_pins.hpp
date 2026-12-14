@@ -29,6 +29,7 @@ static const expected_detector_pins_t expected_detector_pins[] = {
   { &cores3_family_detector, "cores3_family_detector", { 3, 4, 11, 12, 15, 16, 21, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 48 }, { 10, 17, 27 } },
   { &dial_detector, "dial_detector", { 4, 5, 6, 7, 8, 9, 11, 12, 14, 46 }, { 12 } },
   { &pm1_family_detector, "pm1_family_detector", { 4, 13, 14, 15, 16, 17, 18, 39, 40, 41, 42, 45, 46, 47, 48 }, { 30, 29 } },
+  { &papercolormax_detector, "papercolormax_detector", { 1, 2, 6, 10, 11, 12, 13, 14, 21, 46, 47 }, { 36 } },
   { &pm1_ext_family_detector, "pm1_ext_family_detector", { 2, 3, 11, 12, 13, 14, 15, 16, 43, 44, 45, 46, 47 }, { 32, 28 } },
   { &paper_family_detector, "paper_family_detector", { 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 41, 42, 44, 45, 46, 48 }, { 34, 19 } },
   { &atoms3_family_detector, "atoms3_family_detector", { 4, 5, 6, 7, 8, 9, 12, 15, 16, 17, 21, 33, 34, 41, 46 }, { 11, 13, 137, 138 } },

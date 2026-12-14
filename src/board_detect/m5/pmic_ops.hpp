@@ -196,6 +196,12 @@ namespace pmic_ops
     ops::i2c_bit_off(0, 0x13, 0x04), ops::i2c_bit_on(0, 0x11, 0x04),
     ops::delay_ms(10),
   };
+  // V0.4: PMG1 powers the panel; the other rails belong to M5Unified.
+  static constexpr ops::op_t papercolormax_power_on[] = {
+    ops::i2c_bit_off(0, 0x16, 0x0C), ops::i2c_bit_off(0, 0x13, 0x02),
+    ops::i2c_bit_on(0, 0x11, 0x02), ops::i2c_bit_on(0, 0x10, 0x02),
+    ops::delay_ms(100),
+  };
   static constexpr ops::op_t papercolor_power_on[] = {
     ops::i2c_write8(0, 0x0A, 0x00),
     ops::i2c_bit_off(0, 0x16, 0xC3), ops::i2c_bit_on(0, 0x10, 0x09),

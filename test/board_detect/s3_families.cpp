@@ -18,6 +18,59 @@ static probe_ctx_t context() {
   return c;
 }
 
+static void papercolor_variants() {
+  // Only the soldered devices respond. Register 0 distinguishes the BMI270 and PM1.
+  for (auto missing : {0, 0x6e, 0x32, 0x68, -1, -2}) {
+    host_hardware::reset();
+    host_probes::reset();
+    host_probes::expected_sda = 1;
+    host_probes::expected_scl = 2;
+    host_hardware::wire = [&](int addr, int reg, std::uint8_t *data, std::size_t len, bool write) {
+      assert(!write && (addr == 0x6e || addr == 0x32 || addr == 0x68));
+      if (addr == missing) return false;
+      if (len == 2) { assert(reg == 0 && addr == 0x6e); data[0] = 0x50; data[1] = missing == -1 ? 0 : 0x20; }
+      if (len == 1) { assert(reg == 0 && addr == 0x68); data[0] = missing == -2 ? 0 : 0x24; }
+      return true;
+    };
+    auto ctx = context();
+    board_result_t result;
+    bool found = papercolormax_detector.signature(ctx) && papercolormax_detector.confirm(ctx, &result);
+    assert(found == (missing == 0));
+    if (found) {
+      assert(result.def->id == 36);
+      assert(prepare_detail::list_contains(result.desc->hold_high_pins, 13));
+      assert(prepare_detail::list_contains(result.desc->hold_high_pins, 6));
+      std::uint8_t regs[256] = {};
+      host_hardware::wire = [&](int addr, int reg, std::uint8_t* data, std::size_t len, bool write) {
+        assert(addr == 0x6e && reg >= 0 && len == 1);
+        if (write) regs[reg] = *data;
+        else *data = regs[reg];
+        return true;
+      };
+      assert(prepare(*result.desc, result, ctx));
+      assert(!(result.prepared & prepared_power_failed));
+      assert((regs[0x10] & regs[0x11] & 0x02) != 0);
+    }
+    ++cases;
+  }
+  host_probes::reset();
+  int active_sda = -1;
+  host_probes::expected_i2c = [&](int sda, int scl, std::uint8_t) { assert(scl == 2); active_sda = sda; };
+  host_hardware::wire = [&](int addr, int, std::uint8_t *data, std::size_t len, bool write) {
+    if (active_sda != 3 || write) return false;
+    if (addr == 0x6e && len == 2) { data[0] = 0x50; data[1] = 0x20; }
+    return addr == 0x6e || addr == 0x32 || addr == 0x44;
+  };
+  auto ctx = context();
+  board_result_t result;
+  assert(!papercolormax_detector.signature(ctx));
+  assert(pm1_ext_family_detector.signature(ctx) && pm1_ext_family_detector.confirm(ctx, &result));
+  assert(result.def->id == 28);
+  host_probes::reset();
+  host_hardware::reset();
+  ++cases;
+}
+
 static void pm1_table() {
   // 0 = no StopWatch touch, 1 = CST820 at 0x15, 2 = CST9217 at 0x5A.
   for (int sw = 0; sw < 3; ++sw)
@@ -526,6 +579,7 @@ int main() {
                                       pins(wiring::detection::opi_pins), true);
   assert(transaction.valid());
   tx = &transaction;
+  papercolor_variants();
   pm1_table();
   paper_refinement();
   cardputer_table();

@@ -9,6 +9,7 @@ static const board_detector_t* const esp32s3_detectors_qfn56[] = {
   &atoms3_family_detector, // board_M5AtomS3, board_M5DinMeter, board_M5AtomS3Lite, board_M5AtomS3U
   &capsule_detector, // board_M5Capsule
   &pm1_family_detector, // board_M5StopWatch, board_M5PaperMono
+  &papercolormax_detector, // board_M5PaperColorMax
   &pm1_ext_family_detector, // board_M5ChainCaptain, board_M5PaperColor
   &airq_detector, // board_M5AirQ
   &cardputer_family_detector, // board_M5Cardputer, board_M5CardputerADV, board_M5VAMeter

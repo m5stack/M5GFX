@@ -35,6 +35,8 @@
   "esp32s3_detectors_qfn56": {
     "chip": "esp32s3", "source": "src/board_detect/m5/esp32s3.inl", "output": "esp32s3_detector_order.hpp",
     "constraints": [
+      { "before": "papercolormax_detector", "after": "airq_detector", "reason": "Probe the Max I2C bus before AirQ drives G2 as LCD reset" },
+      { "before": "papercolormax_detector", "after": "dualkey_detector", "reason": "Probe the displayed board before DualKey NC pins" },
       { "after": "airq_detector", "before": "pm1_ext_family_detector", "reason": "AirQ RST G2 and DC G3 overlap ChainCaptain and PaperColor internal I2C SCL and SDA" },
       { "after": "atoms3_family_detector", "before": "cores3_family_detector", "reason": "AtomS3 MOSI G21 overlaps CoreS3 touch INT; probe CoreS3 first to avoid output contention" },
       {"before": "dial_detector", "after": "capsule_detector", "reason": "Capsule SDA G8 is Dial LCD reset; probe Dial before toggling G8"},
@@ -53,6 +55,7 @@
       { "detector": "cores3_family_detector", "boards": ["m5stack_cores3", "m5stack_cores3se", "m5stack_stackchan"] },
       { "detector": "dial_detector", "boards": ["m5dial"] },
       { "detector": "pm1_family_detector", "boards": ["m5stopwatch", "m5papermono"] },
+      { "detector": "papercolormax_detector", "boards": ["m5papercolormax"] },
       { "detector": "pm1_ext_family_detector", "boards": ["m5chaincaptain", "m5papercolor"] },
       { "detector": "paper_family_detector", "boards": ["m5paperdiy", "m5papers3"] },
       { "detector": "atoms3_family_detector", "boards": ["m5atoms3", "m5dinmeter", "m5atoms3lite", "m5atoms3u"] },
