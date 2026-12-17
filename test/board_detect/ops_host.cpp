@@ -502,6 +502,9 @@ static void wait_finished(const bdops::i2c_device_t& device,
 
 static void test_pm1_member_boot_wait()
 {
+  const unsigned limit = pmicops::ioe1_boot_timeout_ms;
+  // IOE1 has been measured to need about 700 ms after a cold start.
+  assert(limit >= 1000);
   const std::int8_t pins[] = { 39, 16 };
   const bdops::gpio_scope_t scope = { 49, pins, 2 };
   const bdops::op_list_t sequences[] = {
@@ -509,7 +512,7 @@ static void test_pm1_member_boot_wait()
   };
   for (const auto& sequence : sequences)
   {
-    for (unsigned ready_at : { 0u, 230u, 499u, 500u, 501u })
+    for (unsigned ready_at : { 0u, 230u, 700u, limit - 1, limit, limit + 1 })
     {
       fake_t fake;
       fake.check_ioe_wait = true;
@@ -517,10 +520,10 @@ static void test_pm1_member_boot_wait()
       const auto result = bdops::run_ops(ports, 1, pmicops::pm1_family_devices, 2,
                                         sequence.data, sequence.size, scope, nullptr,
                                         wait_finished);
-      const bool success = ready_at < 500;
+      const bool success = ready_at < limit;
       assert((result.status == bdops::op_status_t::ok) == success);
       assert(fake.wait_notifications == 1 && fake.wait_succeeded == success);
-      assert(fake.wait_elapsed == (success ? ready_at : 500));
+      assert(fake.wait_elapsed == (success ? ready_at : limit));
       // PM1 writes precede the wait; no IOE1 access precedes readiness.
       assert(fake.writes.size() == (success ? (sequence.data == pmicops::stopwatch_power_on ? 12u : 11u) : 3u));
       if (!success) { assert(result.status == bdops::op_status_t::timeout && result.failed_index == 5); }

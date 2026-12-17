@@ -91,13 +91,15 @@ namespace pmic_ops
     ops::i2c_bit_off(0, 0x13, 0x04),
     ops::i2c_bit_on(0, 0x11, 0x04),
   };
+  // IOE1 boots later than PM1: after a cold start it first answers at 0x4F
+  // about 700 ms after the application starts. This limit counts from the start
+  // of the wait, and the wait ends at the first ACK.
+  static constexpr std::uint32_t ioe1_boot_timeout_ms = 2000;
   static constexpr ops::op_t stopwatch_power_on[] = {
     ops::i2c_write8(0, 0x09, 0x00), ops::i2c_write8(0, 0x0A, 0x00),
     ops::i2c_bit_on(0, 0x06, 0x17),
     ops::gpio_set_mode(39, ops::gpio_mode_t::output), ops::gpio_write_high(39),
-    // IOE1 boots later than PM1. This power-stage wait starts a relative
-    // 500 ms deadline for new probes; an in-flight I2C call may overrun it.
-    ops::i2c_wait_ready(1, 500, 1),
+    ops::i2c_wait_ready(1, ioe1_boot_timeout_ms, 1),
     ops::i2c_write8(1, 0x23, 0x00),
     // Leave G1 unchanged until the touch model selects the USB destination.
     ops::i2c_bit_off(1, 0x13, 0x9C),
@@ -167,9 +169,7 @@ namespace pmic_ops
     ops::i2c_write8(0, 0x09, 0x00), ops::i2c_write8(0, 0x0A, 0x00),
     ops::i2c_bit_on(0, 0x06, 0x17),
     ops::gpio_set_mode(16, ops::gpio_mode_t::output), ops::gpio_write_high(16),
-    // IOE1 boots later than PM1. This power-stage wait starts a relative
-    // 500 ms deadline for new probes; an in-flight I2C call may overrun it.
-    ops::i2c_wait_ready(1, 500, 1),
+    ops::i2c_wait_ready(1, ioe1_boot_timeout_ms, 1),
     ops::i2c_bit_on(1, 0x03, 0x34), ops::i2c_bit_on(1, 0x04, 0x30),
     ops::i2c_bit_on(1, 0x05, 0x04), ops::i2c_bit_on(1, 0x06, 0x30),
     ops::i2c_bit_off(1, 0x13, 0x34), ops::i2c_bit_off(1, 0x14, 0x34),
