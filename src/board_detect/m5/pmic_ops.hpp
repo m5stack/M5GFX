@@ -93,7 +93,8 @@ namespace pmic_ops
   };
   // IOE1 boots later than PM1: after a cold start it first answers at 0x4F
   // about 700 ms after the application starts. This limit counts from the start
-  // of the wait, and the wait ends at the first ACK.
+  // of the wait, and the wait ends at the first ACK. On ToughC5 and CoreMatrix,
+  // autodetection reads IOE1 before this wait; a fixed_board start does not.
   static constexpr std::uint32_t ioe1_boot_timeout_ms = 2000;
   static constexpr ops::op_t stopwatch_power_on[] = {
     ops::i2c_write8(0, 0x09, 0x00), ops::i2c_write8(0, 0x0A, 0x00),
@@ -110,6 +111,7 @@ namespace pmic_ops
     ops::i2c_bit_off(1, 0x06, 0x02),
   };
   static constexpr ops::op_t toughc5_power_on[] = {
+    ops::i2c_wait_ready(1, ioe1_boot_timeout_ms, 1),
     ops::i2c_bit_on(1, 0x05, 0x18), ops::i2c_bit_off(1, 0x13, 0x18),
     ops::i2c_bit_on(1, 0x03, 0x18), ops::i2c_bit_on(0, 0x06, 0x04),
     ops::delay_ms(10), ops::i2c_write8(0, 0x09, 0x00),
@@ -121,6 +123,7 @@ namespace pmic_ops
   };
   static constexpr ops::op_t corematrix_power_on[] = {
     ops::i2c_write8(0, 0x09, 0x00), ops::i2c_write8(0, 0x0A, 0x00),
+    ops::i2c_wait_ready(1, ioe1_boot_timeout_ms, 1),
     ops::i2c_write8(1, 0x23, 0x00), ops::i2c_bit_off(1, 0x13, 0x08),
     ops::i2c_bit_on(1, 0x03, 0x08), ops::i2c_bit_on(1, 0x05, 0x08),
     ops::delay_ms(20),
