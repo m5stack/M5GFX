@@ -513,6 +513,7 @@ static void test_pm1_member_boot_wait()
     { bdops::list(pmicops::papermono_power_on), 11, 3, 5 },
     { bdops::list(pmicops::toughc5_power_on), 14, 0, 0 },
     { bdops::list(pmicops::corematrix_power_on), 6, 2, 2 },
+    { bdops::list(pmicops::chaincaptain_power_on), 8, 2, 2 },
   };
   for (const auto& sequence : sequences)
   {
@@ -533,20 +534,13 @@ static void test_pm1_member_boot_wait()
       if (!success) { assert(result.status == bdops::op_status_t::timeout && result.failed_index == sequence.wait_index); }
     }
   }
-  // Shared devices do not add a boot wait to other PM1/IOE1 users.
-  fake_t chain;
-  chain.ready_failures = 1000;
-  auto result = bdops::run_ops(ports, 1, pmicops::pm1_family_devices, 2,
-                               pmicops::chaincaptain_power_on,
-                               sizeof(pmicops::chaincaptain_power_on) / sizeof(pmicops::chaincaptain_power_on[0]),
-                               scope, nullptr, wait_finished);
-  assert(result.status == bdops::op_status_t::ok && chain.ready_attempts == 0 && chain.wait_notifications == 0);
+  // A board without IOE1 does not wait.
   fake_t stick;
   stick.ready_failures = 1000;
-  result = bdops::run_ops(ports, 1, pmicops::pm1_devices, 1,
-                         pmicops::sticks3_power_on,
-                         sizeof(pmicops::sticks3_power_on) / sizeof(pmicops::sticks3_power_on[0]),
-                         scope, nullptr, wait_finished);
+  const auto result = bdops::run_ops(ports, 1, pmicops::pm1_devices, 1,
+                                     pmicops::sticks3_power_on,
+                                     sizeof(pmicops::sticks3_power_on) / sizeof(pmicops::sticks3_power_on[0]),
+                                     scope, nullptr, wait_finished);
   assert(result.status == bdops::op_status_t::ok && stick.ready_attempts == 0 && stick.wait_notifications == 0);
 }
 
