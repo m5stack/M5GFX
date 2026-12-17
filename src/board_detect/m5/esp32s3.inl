@@ -641,41 +641,40 @@ namespace m5
     pm1_ext_family_detector_t() : board_detector_t(members_) {}
     bool signature(probe_ctx_t& ctx) const override
     {
-      static constexpr std::uint8_t chain_addresses[] = { 0x32, 0x4F, 0x68, 0x6E };
-      bool all_ack = true;
+      static constexpr std::uint8_t chain_addresses[] = { 0x32, 0x68, 0x6E };
+      bool chain_ack = true;
       for (auto addr : chain_addresses)
       {
-        all_ack &= probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
-                                 wiring::chaincaptain::internal_i2c_scl, addr);
+        chain_ack &= probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
+                                   wiring::chaincaptain::internal_i2c_scl, addr);
       }
-      if (all_ack)
+      const bool ioe_ack = probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
+                                         wiring::chaincaptain::internal_i2c_scl,
+                                         pmic_ops::ioe1_i2c_addr);
+      if (chain_ack && ioe_ack)
       {
         candidate_ = candidate_t::chaincaptain;
         return true;
       }
       static constexpr std::uint8_t paper_addresses[] = { 0x32, 0x44 };
-      all_ack = true;
+      bool paper_ack = true;
       for (auto addr : paper_addresses)
       {
-        all_ack &= probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
-                                 wiring::papercolor::internal_i2c_scl, addr);
+        paper_ack &= probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
+                                   wiring::papercolor::internal_i2c_scl, addr);
       }
-      candidate_ = all_ack ? candidate_t::papercolor : candidate_t::none;
-      return all_ack;
+      // After a power-on IOE1 answers hundreds of milliseconds later than the
+      // other devices. Without this match the scan would end with no retry.
+      // Check the PM1 ID here so that circuits without a PM1 do not cause retries.
+      candidate_ = paper_ack ? candidate_t::papercolor
+                 : chain_ack && pm1_present(ctx, 20) ? candidate_t::chaincaptain
+                                                     : candidate_t::none;
+      return candidate_ != candidate_t::none;
     }
     bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
     {
       if (result == nullptr || candidate_ == candidate_t::none) { return false; }
-      std::uint8_t pm1_id[2] = {};
-      if (!probe_i2c_read(ctx, wiring::chaincaptain::internal_i2c_sda,
-                          wiring::chaincaptain::internal_i2c_scl,
-                          pmic_ops::pm1_i2c_addr, 0, pm1_id, sizeof(pm1_id),
-                          pmic_ops::pm1_i2c_freq, 200)
-       || (static_cast<std::uint16_t>(pm1_id[1]) << 8 | pm1_id[0])
-            != pmic_ops::pm1_device_id)
-      {
-        return false;
-      }
+      if (!pm1_present(ctx, 200)) { return false; }
       if (candidate_ == candidate_t::chaincaptain)
       {
         std::uint8_t ioe_id[2] = {};
@@ -693,12 +692,26 @@ namespace m5
       // 0x44 on PaperColor is the SHT40 humidity sensor (no ID register).
       if (!probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
                          wiring::papercolor::internal_i2c_scl, 0x44))
-      { return false; }
+      {
+        // The PM1 on these pins excludes the later families. Retry for IOE1
+        // without letting them probe the pins of this board.
+        if (candidate_ == candidate_t::chaincaptain) { ctx.family_identified = true; }
+        return false;
+      }
       result->assign(&desc_papercolor);
       return true;
     }
 
   private:
+    static bool pm1_present(probe_ctx_t& ctx, std::uint32_t poll_ms)
+    {
+      std::uint8_t id[2] = {};
+      return probe_i2c_read(ctx, wiring::chaincaptain::internal_i2c_sda,
+                            wiring::chaincaptain::internal_i2c_scl,
+                            pmic_ops::pm1_i2c_addr, 0, id, sizeof(id),
+                            pmic_ops::pm1_i2c_freq, poll_ms)
+          && (static_cast<std::uint16_t>(id[1]) << 8 | id[0]) == pmic_ops::pm1_device_id;
+    }
     enum class candidate_t : std::uint8_t { none, chaincaptain, papercolor };
     static const board_def_t* const members_[];
     mutable candidate_t candidate_ = candidate_t::none;

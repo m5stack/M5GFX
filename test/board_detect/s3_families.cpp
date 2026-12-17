@@ -71,6 +71,54 @@ static void papercolor_variants() {
   ++cases;
 }
 
+static void pm1_ext_table() {
+  // ChainCaptain, with IOE1 answering or still booting, and PaperColor with and
+  // without answers at the ChainCaptain addresses. IOE1 counts as present
+  // when its register read succeeds; the value is not checked.
+  enum pm1_t { pm1_ok, other_id, read_fails };
+  struct row_t { pm1_t pm1; bool imu, ioe_ack, ioe_read, sht; bool signature, confirmed; board_id_t board; bool identified; };
+  static const row_t rows[] = {
+    { pm1_ok, true, true, true, false, true, true, desc_chaincaptain.def.id, false },
+    { pm1_ok, true, false, false, false, true, false, 0, true },   // cold start: retry
+    { pm1_ok, true, false, true, false, true, true, desc_chaincaptain.def.id, false },  // IOE1 up by the confirmation
+    { pm1_ok, true, true, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, true, false, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, false, false, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, false, true, true, false, false, false, 0, false },
+    { pm1_ok, false, false, false, false, false, false, 0, false },
+    { other_id, true, false, false, false, false, false, 0, false },  // not a PM1: no retry
+    { read_fails, true, false, false, false, false, false, 0, false },
+  };
+  for (const auto& row : rows) {
+    host_hardware::reset();
+    host_probes::reset();
+    host_probes::expected_sda = 3;
+    host_probes::expected_scl = 2;
+    host_hardware::wire = [&](int addr, int, std::uint8_t* data, std::size_t len, bool write) {
+      assert(!write);
+      switch (addr) {
+      case 0x32: return true;
+      case 0x6e: if (len != 2) return true;
+                 data[0] = 0x50; data[1] = row.pm1 == other_id ? 0 : 0x20;
+                 return row.pm1 != read_fails;
+      case 0x68: return row.imu;
+      case 0x44: return row.sht;
+      case 0x4f: return len == 2 ? row.ioe_read : row.ioe_ack;
+      default: assert(false); return false;
+      }
+    };
+    auto ctx = context();
+    board_result_t result;
+    assert(pm1_ext_family_detector.signature(ctx) == row.signature);
+    assert(pm1_ext_family_detector.confirm(ctx, &result) == row.confirmed);
+    assert(!row.confirmed || result.def->id == row.board);
+    assert(ctx.family_identified == row.identified);
+    ++cases;
+  }
+  host_probes::reset();
+  host_hardware::reset();
+}
+
 static void pm1_table() {
   // 0 = no StopWatch touch, 1 = CST820 at 0x15, 2 = CST9217 at 0x5A.
   for (int sw = 0; sw < 3; ++sw)
@@ -580,6 +628,7 @@ int main() {
   assert(transaction.valid());
   tx = &transaction;
   papercolor_variants();
+  pm1_ext_table();
   pm1_table();
   paper_refinement();
   cardputer_table();
