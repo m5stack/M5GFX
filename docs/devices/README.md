@@ -5,6 +5,7 @@
 - [Supported devices](../../README.md)
 - [Device orientation](../device-orientation.md): upright reference directions grouped by family.
 - [M5PaperS3](../M5PaperS3.md): includes historical setup instructions for v0.2.6 and earlier.
+- [M5Roller72](../M5Roller72.md): board selection, display setup and desktop simulation.
 
 ## External displays
 

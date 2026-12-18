@@ -217,6 +217,23 @@ namespace dinmeter {
   constexpr bool touches_opi_pins = false;
 } // namespace dinmeter
 
+namespace roller72 {
+  constexpr std::int8_t display_sclk = 39;
+  constexpr std::int8_t display_mosi = 40;
+  constexpr std::int8_t display_miso = -1;
+  constexpr std::int8_t display_dc = 41;
+  constexpr std::int8_t display_cs = 38;
+  constexpr std::int8_t display_rst = 42;
+  constexpr std::int8_t display_busy = -1;
+  constexpr std::int8_t internal_i2c_sda = 1;
+  constexpr std::int8_t internal_i2c_scl = 2;
+  constexpr std::int8_t internal_i2c_port = 1;
+  constexpr std::int8_t reset_gpio = 42;
+  constexpr std::int8_t backlight_gpio = 7;
+  constexpr std::int8_t hold[] = { 38 };
+  constexpr bool touches_opi_pins = false;
+} // namespace roller72
+
 namespace airq {
   constexpr detect_class_expected_t detect_class_expected = { 0x4ULL, 0x0ULL, 0x0ULL, 0x4ULL, 0x0ULL };
   constexpr std::int8_t display_sclk = 5;
@@ -863,6 +880,39 @@ namespace backlight {
 } // namespace backlight
 
 } } } } } // namespace m5gfx::board_detect::m5::specs::dinmeter
+
+namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace roller72 {
+constexpr int bus_host = SPI3_HOST;
+constexpr std::uint32_t bus_freq_write = 40000000;
+constexpr std::uint32_t bus_freq_read = 16000000;
+constexpr bool bus_three_wire = true;
+
+namespace panel_st7789v2 {
+  constexpr int width = 135;
+  constexpr int height = 240;
+  constexpr int memory_width = setup_sentinel::keep_dimension;
+  constexpr int memory_height = setup_sentinel::keep_dimension;
+  constexpr int offset_x = 52;
+  constexpr int offset_y = 40;
+  constexpr int rotation_offset = 1;
+  constexpr int invert = 1;
+  constexpr int readable = 0;
+} // namespace panel_st7789v2
+
+namespace probe_st7789v2 {
+  constexpr std::uint8_t cmd = 0x4;
+  constexpr std::uint32_t mask = 0xFB;
+  constexpr std::uint32_t values[] = { 0x81 };
+} // namespace probe_st7789v2
+
+namespace backlight {
+  constexpr std::uint32_t freq = 256;
+  constexpr std::uint8_t channel = 7;
+  constexpr bool invert = true;
+  constexpr std::uint8_t offset = 16;
+} // namespace backlight
+
+} } } } } // namespace m5gfx::board_detect::m5::specs::roller72
 
 namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace airq {
 constexpr int bus_host = SPI2_HOST;

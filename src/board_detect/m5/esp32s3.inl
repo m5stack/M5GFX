@@ -128,6 +128,32 @@ namespace m5
     pins(wiring::dinmeter::hold), no_internal_i2c(), no_options(), pins(wiring::dinmeter::hold),
   };
 
+  // LCD power enable.
+  static constexpr std::int8_t roller72_lcd_power_pin = 45;
+  static constexpr std::uint32_t roller72_lcd_power_on_ms = 10;
+  static const std::int8_t roller72_startup_pins[] = {
+    wiring::roller72::display_cs, roller72_lcd_power_pin,
+  };
+  static constexpr board_desc_t desc_roller72 = {
+    { id(lgfx::board_M5Roller72), "M5Roller72", 0 },
+    no_power(), gpio_reset(wiring::roller72::reset_gpio, 2, 10, reset_hold_when_skipped), no_shared_sd(),
+    display_pins(wiring::roller72::display_sclk, wiring::roller72::display_mosi,
+                 wiring::roller72::display_miso, wiring::roller72::display_dc,
+                 wiring::roller72::display_cs, wiring::roller72::display_rst,
+                 wiring::roller72::display_busy),
+    pins(wiring::roller72::hold),
+    internal_i2c(wiring::roller72::internal_i2c_sda, wiring::roller72::internal_i2c_scl,
+                 wiring::roller72::internal_i2c_port),
+    no_options(), pins(roller72_startup_pins),
+  };
+  static bool fixed_prepare_roller72(board_result_t& result, const prepare_ctx_t& ctx)
+  {
+    io::pin_high(roller72_lcd_power_pin);
+    io::pin_mode(roller72_lcd_power_pin, io::pin_mode_t::output);
+    io::delay_ms(roller72_lcd_power_on_ms);
+    return prepare(*result.desc, result, ctx);
+  }
+
   static constexpr board_desc_t desc_airq = {
     { id(lgfx::board_M5AirQ), "M5AirQ", 0 },
     gpio_power(wiring::airq::power_gpio),
@@ -428,6 +454,11 @@ namespace m5
     spi_id_probe(specs::stamplc::probe_st7789v2::cmd,
                  specs::stamplc::probe_st7789v2::mask,
                  specs::stamplc::probe_st7789v2::values, 0),
+  };
+  static const spi_id_probe_t roller72_probes[] = {
+    spi_id_probe(specs::roller72::probe_st7789v2::cmd,
+                 specs::roller72::probe_st7789v2::mask,
+                 specs::roller72::probe_st7789v2::values, 0),
   };
 
   class pmic_id_detector_t final : public board_detector_t
@@ -993,6 +1024,53 @@ namespace m5
   const board_def_t* const powerhub_detector_t::members_[] = { &desc_powerhub.def, nullptr };
   static const powerhub_detector_t powerhub_detector;
 
+  class roller72_detector_t final : public board_detector_t
+  {
+  public:
+    roller72_detector_t() : board_detector_t(members_) {}
+    bool signature(probe_ctx_t& ctx) const override
+    {
+      const int sda = wiring::roller72::internal_i2c_sda;
+      const int scl = wiring::roller72::internal_i2c_scl;
+      return probe_i2c_ack(ctx, sda, scl, 0x40)
+          && probe_i2c_ack(ctx, sda, scl, 0x41)
+          && probe_i2c_ack(ctx, sda, scl, 0x68);
+    }
+    bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
+    {
+      if (result == nullptr) { return false; }
+      const int sda = wiring::roller72::internal_i2c_sda;
+      const int scl = wiring::roller72::internal_i2c_scl;
+      // INA226-compatible monitors: the configuration register must be
+      // readable. Vendor IDs are not checked, so second-source parts pass.
+      for (const auto addr : { std::uint8_t(0x40), std::uint8_t(0x41) })
+      {
+        std::uint8_t config[2] = {};
+        if (!probe_i2c_read(ctx, sda, scl, addr, 0x00, config, sizeof(config), 100000, 0))
+        { return false; }
+      }
+      std::uint8_t bmi_id = 0;
+      if (!probe_i2c_read(ctx, sda, scl, 0x68, 0x00, &bmi_id, 1, 100000, 0)
+       || bmi_id != 0x24) { return false; }
+      ctx.family_identified = true;
+      io::pin_high(roller72_lcd_power_pin);
+      io::pin_mode(roller72_lcd_power_pin, io::pin_mode_t::output);
+      io::delay_ms(roller72_lcd_power_on_ms);
+      if (!probe_spi_id(ctx, desc_roller72, roller72_probes,
+                        sizeof(roller72_probes) / sizeof(roller72_probes[0]), result,
+                        specs::roller72::bus_three_wire))
+      {
+        ctx.transaction->restore_to_snapshot({ roller72_lcd_power_pin });
+        return false;
+      }
+      return true;
+    }
+  private:
+    static const board_def_t* const members_[];
+  };
+  const board_def_t* const roller72_detector_t::members_[] = { &desc_roller72.def, nullptr };
+  static const roller72_detector_t roller72_detector;
+
   static const board_def_t* const dial_members[] = { &desc_dial.def, nullptr };
   static constexpr spi_id_member_t dial_member_descs[] = {
     { &desc_dial, dial_probes, sizeof(dial_probes) / sizeof(dial_probes[0]),
@@ -1260,6 +1338,7 @@ namespace m5
   construct_status_t construct_atoms3(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_atoms3r(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_dinmeter(const board_result_t& result, display_parts_t* parts);
+  construct_status_t construct_roller72(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_airq(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_stamplc(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_dial(const board_result_t& result, display_parts_t* parts);
@@ -1304,6 +1383,7 @@ namespace m5
     { &desc_stamps3bat, construct_displayless, "board_M5StampS3Bat", nullptr },
     { &desc_stamps3mini, construct_displayless, "board_M5StampS3Mini", nullptr },
     { &desc_dinmeter, construct_dinmeter, "board_M5DinMeter", nullptr },
+    { &desc_roller72, construct_roller72, "board_M5Roller72", nullptr, fixed_prepare_roller72 },
     { &desc_airq, construct_airq, "M5AirQ", nullptr, fixed_prepare_airq },
     { &desc_stamplc, construct_stamplc, "board_M5StamPLC", nullptr },
     { &desc_dial, construct_dial, "board_M5Dial", nullptr },

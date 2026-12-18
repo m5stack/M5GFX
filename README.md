@@ -29,6 +29,7 @@ Supported device
 - M5CardputerADV
 - M5VAMeter
 - M5Tab5
+- M5Roller72
 - ArduinoNessoN1
 - UnitOLED
 - UnitMiniOLED
