@@ -21,6 +21,7 @@
 { board_t::board_M5PaperMono, 48, 47, 255, 255 },
 { board_t::board_M5PaperS3, 42, 41, 1, 2 },
 { board_t::board_M5PowerHub, 48, 45, 16, 15 },
+{ board_t::board_M5Roller72, 2, 1, 14, 15 },
 { board_t::board_M5StackCoreS3, 11, 12, 1, 2 },
 { board_t::board_M5StackCoreS3SE, 11, 12, 1, 2 },
 { board_t::board_M5StackChan, 11, 12, 1, 2 },

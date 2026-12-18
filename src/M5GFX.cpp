@@ -1071,11 +1071,28 @@ namespace m5gfx
       _dsi_panel->config_detail(detail);
     }
 #endif
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+    // Roller72 powers its panel from G45 just before init, so the panel RAM
+    // holds noise. Keep the backlight off until the cleared frame is scanned out.
+    const bool hold_backlight = (_board == board_t::board_M5Roller72);
+    const uint8_t brightness = _brightness;
+    if (hold_backlight) { _brightness = 0; }
+#endif
     // Detection and preparation have already handled reset. Construction
     // and panel initialisation must not pulse it again.
     if (false == LGFX_Device::init_impl(false, use_clear)) {
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+      if (hold_backlight) { _brightness = brightness; }
+#endif
       return false;
     }
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+    if (hold_backlight)
+    {
+      lgfx::delay(35);  // the cleared frame needs up to 30 ms to reach the screen
+      setBrightness(brightness);
+    }
+#endif
 
 #if defined (CONFIG_IDF_TARGET_ESP32S3)
     switch (_board) {
@@ -1160,6 +1177,7 @@ namespace m5gfx
     case board_M5Cardputer:    title = "M5Cardputer";    break;
     case board_M5CardputerADV: title = "M5CardputerADV"; break;
     case board_M5DinMeter:     title = "M5DinMeter";     break;
+    case board_M5Roller72:     title = "M5Roller72";     break;
     case board_M5AirQ:         title = "M5AirQ";         break;
     case board_M5VAMeter:      title = "M5VAMeter";      break;
     case board_M5StamPLC:      title = "M5StamPLC";      break;
@@ -1230,6 +1248,7 @@ namespace m5gfx
     case board_M5Cardputer:
     case board_M5CardputerADV:
     case board_M5DinMeter:
+    case board_M5Roller72:
       w = 240;
       h = 135;
       pnl_cfg.offset_rotation = 0;

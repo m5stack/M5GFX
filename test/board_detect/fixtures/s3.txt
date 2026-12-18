@@ -129,6 +129,13 @@ sd -1 -1 -1 -1 -1
 display 6 5 -1 4 7 8 -1
 i2c -1 -1 -1 hold [7,] ops [7,] options[]
 entry construct_dinmeter board_M5DinMeter 0 0
+37 M5Roller72 0
+power -1 1 0 0 0 0 0
+reset 1 42 2 10 2 0
+sd -1 -1 -1 -1 -1
+display 39 40 -1 41 38 42 -1
+i2c 1 2 1 hold [38,] ops [38,45,] options[]
+entry construct_roller72 board_M5Roller72 0 1
 15 M5AirQ 0
 power 46 1 0 0 0 0 0
 reset 1 2 2 10 1 0
