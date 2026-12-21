@@ -143,6 +143,39 @@ namespace m5
     return construct_status(out.release_to(parts));
   }
 
+  static constexpr spi_bus_desc_t bus_roller72 =
+    spi_bus(static_cast<spi_host_device_t>(specs::roller72::bus_host))
+      .with_freq(specs::roller72::bus_freq_write, specs::roller72::bus_freq_read)
+      .with_pins(wiring::roller72::display_sclk, wiring::roller72::display_mosi,
+                 wiring::roller72::display_miso, wiring::roller72::display_dc)
+      .with_three_wire(specs::roller72::bus_three_wire)
+      .with_dma_channel(SPI_DMA_CH_AUTO);
+  static constexpr panel_desc_t panel_roller72 =
+    panel()
+      .with_size(specs::roller72::panel_st7789v2::width,
+                 specs::roller72::panel_st7789v2::height)
+      .with_offset(specs::roller72::panel_st7789v2::offset_x,
+                   specs::roller72::panel_st7789v2::offset_y)
+      .with_pins(wiring::roller72::display_cs, wiring::roller72::display_rst)
+      .with_rotation(specs::roller72::panel_st7789v2::rotation_offset, 0)
+      .with_invert(specs::roller72::panel_st7789v2::invert)
+      .with_readable(specs::roller72::panel_st7789v2::readable)
+      .with_bus_shared(false);
+  static constexpr pwm_light_desc_t light_roller72 =
+    pwm_light(wiring::roller72::backlight_gpio, specs::roller72::backlight::freq,
+              specs::roller72::backlight::channel)
+      .with_invert(specs::roller72::backlight::invert)
+      .with_offset(specs::roller72::backlight::offset);
+
+  construct_status_t construct_roller72(const board_result_t&, display_parts_t* parts)
+  {
+    display_parts_owner_t out;
+    out.bus.reset(make_spi_bus(bus_roller72));
+    out.panel.reset(make_panel<Panel_ST7789>(panel_roller72, out.bus.get()));
+    out.light.reset(make_pwm_light(light_roller72));
+    return construct_status(out.release_to(parts));
+  }
+
   static constexpr spi_bus_desc_t bus_airq =
     spi_bus(static_cast<spi_host_device_t>(specs::airq::bus_host))
       .with_freq(specs::airq::bus_freq_write, specs::airq::bus_freq_read)
