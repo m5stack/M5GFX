@@ -50,8 +50,10 @@
       {"before": "cardputer_family_detector", "after": "dualkey_detector", "reason": "Probe displayed QFN56 boards before DualKey NC pins"},
       {"before": "airq_detector", "after": "dualkey_detector", "reason": "Probe displayed QFN56 boards before DualKey NC pins"},
       {"before": "stamplc_detector", "after": "dualkey_detector", "reason": "Probe displayed QFN56 boards before DualKey NC pins"},
+      { "before": "roller72_detector", "after": "dial_detector", "reason": "Dial LCD CS G7 is the Roller72 active-low backlight and Dial LCD reset G8 is Roller72 RS485 RX" },
       { "before": "roller72_detector", "after": "atoms3_family_detector", "reason": "AtomS3 MOSI G21 is the Roller72 Grove 5V enable" },
-      { "before": "roller72_detector", "after": "cardputer_family_detector", "reason": "Cardputer LCD reset G33 is the Roller72 25V motor rail enable" }
+      { "before": "roller72_detector", "after": "cardputer_family_detector", "reason": "Cardputer LCD reset G33 is the Roller72 25V motor rail enable" },
+      { "before": "roller72_detector", "after": "dualkey_detector", "reason": "Probe displayed QFN56 boards before DualKey NC pins" }
     ],
     "families": [
       { "detector": "cores3_family_detector", "boards": ["m5stack_cores3", "m5stack_cores3se", "m5stack_stackchan"] },
