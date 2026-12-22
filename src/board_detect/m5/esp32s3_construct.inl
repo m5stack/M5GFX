@@ -276,12 +276,24 @@ namespace m5
                   specs::dial::touch::y_min, specs::dial::touch::y_max)
       .with_rotation(specs::dial::touch::rotation_offset);
 
+  // Lower the backlight PWM GPIO drive capability on M5Dial (G9) to reduce
+  // switching-edge coupling onto the adjacent internal I2C lines (G11/G12).
+  struct Light_M5Dial : public lgfx::Light_PWM
+  {
+    bool init(std::uint8_t brightness) override
+    {
+      if (!lgfx::Light_PWM::init(brightness)) { return false; }
+      (void)gpio_set_drive_capability(static_cast<gpio_num_t>(config().pin_bl), GPIO_DRIVE_CAP_1);
+      return true;
+    }
+  };
+
   construct_status_t construct_dial(const board_result_t&, display_parts_t* parts)
   {
     display_parts_owner_t out;
     out.bus.reset(make_spi_bus(bus_dial));
     out.panel.reset(make_panel<Panel_GC9A01>(panel_dial, out.bus.get()));
-    out.light.reset(make_pwm_light(light_dial));
+    out.light.reset(make_pwm_light<Light_M5Dial>(light_dial));
     out.touch.reset(make_i2c_touch<lgfx::Touch_FT5x06>(touch_dial));
     out.panel->touch(out.touch.get());
     return construct_status(out.release_to(parts));
