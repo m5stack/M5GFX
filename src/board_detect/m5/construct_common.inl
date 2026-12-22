@@ -480,9 +480,10 @@ namespace m5
   }
 #endif
 
+  template <class LightT = lgfx::Light_PWM>
   lgfx::ILight* make_pwm_light(const pwm_light_desc_t& desc)
   {
-    auto target = new lgfx::Light_PWM();
+    auto target = new LightT();
     auto cfg = target->config();
     cfg.pin_bl = desc.pin;
     cfg.freq = desc.freq;
