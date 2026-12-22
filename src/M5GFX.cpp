@@ -1286,6 +1286,11 @@ namespace m5gfx
       h = 240;
       break;
 
+    case board_M5CoreP4X:
+      w = 480;
+      h = 480;
+      break;
+
     case board_M5StamP4XHub:
     case board_M5Tab5:
     case board_M5Tab5X:
