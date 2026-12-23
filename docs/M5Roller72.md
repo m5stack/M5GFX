@@ -66,10 +66,3 @@ are the BMI270 at address 0x68, INA226 monitors at 0x40 and 0x41, and HUSB238 at
 0x08. Grove Port A uses SDA GPIO15 and SCL GPIO14, with its 5V rail switched by
 GPIO21. The user buttons are KEY1 on GPIO0, KEY2 on GPIO5 and KEY3 on GPIO6;
 GPIO0 is also the BOOT strapping pin.
-
-## Verification status
-
-The board ID, pin map, display configuration, rotation geometry and SDL desktop
-simulation are source-verified and host-tested. This guide does not claim
-hardware verification of the physical screen orientation, color reproduction
-or backlight behavior.

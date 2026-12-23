@@ -28,8 +28,10 @@ static constexpr detector_order_edge_t detector_order_edges[] = {
   { 14, 147 }, // cardputer_family_detector (board_M5Cardputer, board_M5CardputerADV, board_M5VAMeter) before dualkey_detector (board_M5DualKey): Probe displayed QFN56 boards before DualKey NC pins
   { 15, 147 }, // airq_detector (board_M5AirQ) before dualkey_detector (board_M5DualKey): Probe displayed QFN56 boards before DualKey NC pins
   { 21, 147 }, // stamplc_detector (board_M5StamPLC) before dualkey_detector (board_M5DualKey): Probe displayed QFN56 boards before DualKey NC pins
+  { 37, 12 }, // roller72_detector (board_M5Roller72) before dial_detector (board_M5Dial): Dial LCD CS G7 is the Roller72 active-low backlight and Dial LCD reset G8 is Roller72 RS485 RX
   { 37, 11 }, // roller72_detector (board_M5Roller72) before atoms3_family_detector (board_M5AtomS3, board_M5DinMeter, board_M5AtomS3Lite, board_M5AtomS3U): AtomS3 MOSI G21 is the Roller72 Grove 5V enable
   { 37, 14 }, // roller72_detector (board_M5Roller72) before cardputer_family_detector (board_M5Cardputer, board_M5CardputerADV, board_M5VAMeter): Cardputer LCD reset G33 is the Roller72 25V motor rail enable
+  { 37, 147 }, // roller72_detector (board_M5Roller72) before dualkey_detector (board_M5DualKey): Probe displayed QFN56 boards before DualKey NC pins
   { 145, 18 }, // atomvoices3r_detector (board_M5AtomVoiceS3R) before atoms3r_detector (board_M5AtomS3R, board_M5AtomS3RCam, board_M5AtomS3RExt): Voice codec on G45/G0 is read before AtomS3R display probing can drive Voice I2S DOUT G48
   { 145, 26 }, // atomvoices3r_detector (board_M5AtomVoiceS3R) before pmic_id_detector (board_M5StickS3, board_M5StampS3Bat): Voice codec is identified before the G47/G48 PM1 bus can touch Voice I2S DOUT G48
   { 18, 26 }, // atoms3r_detector (board_M5AtomS3R, board_M5AtomS3RCam, board_M5AtomS3RExt) before pmic_id_detector (board_M5StickS3, board_M5StampS3Bat): AtomS3R display reset G48 must not receive the PM1 I2C probe first
