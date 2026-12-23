@@ -8,6 +8,9 @@ inline namespace v1
 {
   struct IBus;
   struct Panel_Device;
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+  struct Panel_DSI;
+#endif
   struct ILight;
   struct ITouch;
 }
@@ -27,6 +30,9 @@ namespace m5
   {
     lgfx::IBus* bus = nullptr;
     lgfx::Panel_Device* panel = nullptr;
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    lgfx::Panel_DSI* dsi_panel = nullptr;
+#endif
     lgfx::ILight* light = nullptr;
     lgfx::ITouch* touch = nullptr;
   };

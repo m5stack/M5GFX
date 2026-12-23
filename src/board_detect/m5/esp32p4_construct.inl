@@ -49,7 +49,7 @@ namespace m5
     out.bus.reset(make_dsi_bus(bus_corep4x));
     if (!out.bus->init()) { return construct_status_t::no_display; }
     lgfx::delay(50);
-    out.panel.reset(make_dsi_panel<lgfx::Panel_ST7102>(panel_corep4x, out.bus.get()));
+    out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ST7102>(panel_corep4x, out.bus.get()));
     out.touch.reset(make_i2c_touch<lgfx::Touch_CST3530>(touch_corep4x));
     out.panel->setTouch(out.touch.get());
     out.light.reset(new Light_M5CoreP4X(corep4x_detail::i2c_port,
@@ -185,19 +185,19 @@ namespace m5
     if (found_gt911 || hit_ili9881)
     {
       out.touch.reset(make_i2c_touch<lgfx::Touch_GT911>(touch_tab5));
-      out.panel.reset(make_dsi_panel<lgfx::Panel_ILI9881C>(panel_tab5_ili9881c, bus_dsi));
+      out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ILI9881C>(panel_tab5_ili9881c, bus_dsi));
     }
     else if (hit_st7121)
     {
       ESP_LOGI(LIBRARY_NAME, "M5Tab5 detected ST7121 display");
       out.touch.reset(make_i2c_touch<lgfx::Touch_ST7123>(touch_tab5));
-      out.panel.reset(make_dsi_panel<lgfx::Panel_ST7121>(panel_tab5_st7121, bus_dsi));
+      out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ST7121>(panel_tab5_st7121, bus_dsi));
     }
     else if (hit_st7123)
     {
       ESP_LOGI(LIBRARY_NAME, "M5Tab5 detected ST7123 display");
       out.touch.reset(make_i2c_touch<lgfx::Touch_ST7123>(touch_tab5));
-      out.panel.reset(make_dsi_panel<lgfx::Panel_ST7123>(panel_tab5_st7123, bus_dsi));
+      out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ST7123>(panel_tab5_st7123, bus_dsi));
     }
     else
     {
@@ -351,11 +351,11 @@ namespace m5
     out.touch.reset(make_i2c_touch<lgfx::Touch_ST7123>(touch_stampp4xhub));
     if (hit_st7121)
     {
-      out.panel.reset(make_dsi_panel<lgfx::Panel_ST7121>(panel_stampp4xhub_st7121, bus_dsi));
+      out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ST7121>(panel_stampp4xhub_st7121, bus_dsi));
     }
     else
     {
-      out.panel.reset(make_dsi_panel<lgfx::Panel_ST7123>(panel_stampp4xhub_st7123, bus_dsi));
+      out.set_dsi_panel(make_dsi_panel<lgfx::Panel_ST7123>(panel_stampp4xhub_st7123, bus_dsi));
     }
     out.panel->setTouch(out.touch.get());
     out.light.reset(new Light_M5StamP4XHub(stampp4xhub_detail::i2c_port,

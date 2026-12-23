@@ -2579,7 +2579,7 @@ test("PaperS3 and PaperDIY generated setup preserves the legacy fields", async (
 
   const detectorOrder = await fs.readFile(path.join(root, "../../src/board_detect/m5/generated/esp32s3_detector_order.hpp"), "utf8");
 
-  assert.match(detectorOrder.replace(/\/\/[^\n]*/g, ""), /esp32s3_detectors_qfn56\[\][\s\S]*?&dial_detector,\s*&paper_family_detector,\s*&cores3_family_detector,\s*&atoms3_family_detector/);
+  assert.match(detectorOrder.replace(/\/\/[^\n]*/g, ""), /esp32s3_detectors_qfn56\[\][\s\S]*?&paper_family_detector,\s*&cores3_family_detector,\s*&roller72_detector,\s*&dial_detector,\s*&atoms3_family_detector/);
   const setup = await fs.readFile(esp32s3SetupPath, "utf8");
   assert.match(setup, /panel_papers3 =[\s\S]*?with_memory\(specs::papers3::panel_ed047tc1::memory_width[\s\S]*?with_bus_shared\(false\);/);
   assert.match(setup, /touch_papers3 =\n\s*i2c_touch_default_addr\(\)/);

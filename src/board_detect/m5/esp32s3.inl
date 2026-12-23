@@ -128,6 +128,32 @@ namespace m5
     pins(wiring::dinmeter::hold), no_internal_i2c(), no_options(), pins(wiring::dinmeter::hold),
   };
 
+  // LCD power enable.
+  static constexpr std::int8_t roller72_lcd_power_pin = 45;
+  static constexpr std::uint32_t roller72_lcd_power_on_ms = 10;
+  static const std::int8_t roller72_startup_pins[] = {
+    wiring::roller72::display_cs, roller72_lcd_power_pin,
+  };
+  static constexpr board_desc_t desc_roller72 = {
+    { id(lgfx::board_M5Roller72), "M5Roller72", 0 },
+    no_power(), gpio_reset(wiring::roller72::reset_gpio, 2, 10, reset_hold_when_skipped), no_shared_sd(),
+    display_pins(wiring::roller72::display_sclk, wiring::roller72::display_mosi,
+                 wiring::roller72::display_miso, wiring::roller72::display_dc,
+                 wiring::roller72::display_cs, wiring::roller72::display_rst,
+                 wiring::roller72::display_busy),
+    pins(wiring::roller72::hold),
+    internal_i2c(wiring::roller72::internal_i2c_sda, wiring::roller72::internal_i2c_scl,
+                 wiring::roller72::internal_i2c_port),
+    no_options(), pins(roller72_startup_pins),
+  };
+  static bool fixed_prepare_roller72(board_result_t& result, const prepare_ctx_t& ctx)
+  {
+    io::pin_high(roller72_lcd_power_pin);
+    io::pin_mode(roller72_lcd_power_pin, io::pin_mode_t::output);
+    io::delay_ms(roller72_lcd_power_on_ms);
+    return prepare(*result.desc, result, ctx);
+  }
+
   static constexpr board_desc_t desc_airq = {
     { id(lgfx::board_M5AirQ), "M5AirQ", 0 },
     gpio_power(wiring::airq::power_gpio),
@@ -337,6 +363,24 @@ namespace m5
     no_options(), pins(wiring::papercolor::hold),
   };
 
+  static const pmic_variant_t papercolormax_pmic_variants[] = {
+    pmic_variant_ack_only(pmic_ops::pm1_i2c_addr, 0, ops::list(pmic_ops::papercolormax_power_on),
+                          reg_bit(0, 0), reg_bit(0, 0), ops::no_ops(), ops::no_ops(), 0),
+  };
+  static constexpr board_desc_t desc_papercolormax = {
+    { id(lgfx::board_M5PaperColorMax), "M5PaperColorMax", 0 },
+    i2c_power_confirmed(pmic_ops::pm1_i2c_freq, papercolormax_pmic_variants, pmic_ops::pm1_devices),
+    no_reset(), no_shared_sd(), // RESET is behind the EXT switch; the panel resets under the route lock.
+    display_pins(wiring::papercolormax::display_sclk, wiring::papercolormax::display_mosi,
+                 wiring::papercolormax::display_miso, wiring::papercolormax::display_dc,
+                 wiring::papercolormax::display_cs, wiring::papercolormax::display_rst,
+                 wiring::papercolormax::display_busy),
+    pins(wiring::papercolormax::hold), internal_i2c(wiring::papercolormax::internal_i2c_sda,
+                            wiring::papercolormax::internal_i2c_scl,
+                            wiring::papercolormax::internal_i2c_port),
+    no_options(), no_pins(),
+  };
+
   // Paper family: a parallel EPD on the LCD peripheral, so the description
   // carries no SPI display pins. PaperS3 holds its power-off request line low
   // after confirmation (PWROFF_PULSE, active low); PaperDIY powers the EPD
@@ -410,6 +454,11 @@ namespace m5
     spi_id_probe(specs::stamplc::probe_st7789v2::cmd,
                  specs::stamplc::probe_st7789v2::mask,
                  specs::stamplc::probe_st7789v2::values, 0),
+  };
+  static const spi_id_probe_t roller72_probes[] = {
+    spi_id_probe(specs::roller72::probe_st7789v2::cmd,
+                 specs::roller72::probe_st7789v2::mask,
+                 specs::roller72::probe_st7789v2::values, 0),
   };
 
   class pmic_id_detector_t final : public board_detector_t
@@ -589,47 +638,74 @@ namespace m5
     static const board_def_t* const members_[];
   };
 
+  class papercolormax_detector_t final : public board_detector_t
+  {
+  public:
+    papercolormax_detector_t() : board_detector_t(members_) {}
+    bool signature(probe_ctx_t& ctx) const override
+    {
+      return probe_i2c_ack(ctx, wiring::papercolormax::internal_i2c_sda,
+                           wiring::papercolormax::internal_i2c_scl, pmic_ops::pm1_i2c_addr);
+    }
+    bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
+    {
+      const int sda = wiring::papercolormax::internal_i2c_sda;
+      const int scl = wiring::papercolormax::internal_i2c_scl;
+      std::uint8_t pm1[2], bmi;
+      if (!result || !probe_i2c_read(ctx, sda, scl, pmic_ops::pm1_i2c_addr, 0, pm1, 2, 100000, 0)
+       || (pm1[0] | (pm1[1] << 8)) != pmic_ops::pm1_device_id
+       || !probe_i2c_ack(ctx, sda, scl, 0x32)
+       || !probe_i2c_read(ctx, sda, scl, 0x68, 0, &bmi, 1, 100000, 0) || bmi != 0x24)
+      { return false; }
+      result->assign(&desc_papercolormax);
+      return true;
+    }
+  private:
+    static const board_def_t* const members_[];
+  };
+  const board_def_t* const papercolormax_detector_t::members_[] = { &desc_papercolormax.def, nullptr };
+  static const papercolormax_detector_t papercolormax_detector;
+
   class pm1_ext_family_detector_t final : public board_detector_t
   {
   public:
     pm1_ext_family_detector_t() : board_detector_t(members_) {}
     bool signature(probe_ctx_t& ctx) const override
     {
-      static constexpr std::uint8_t chain_addresses[] = { 0x32, 0x4F, 0x68, 0x6E };
-      bool all_ack = true;
+      static constexpr std::uint8_t chain_addresses[] = { 0x32, 0x68, 0x6E };
+      bool chain_ack = true;
       for (auto addr : chain_addresses)
       {
-        all_ack &= probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
-                                 wiring::chaincaptain::internal_i2c_scl, addr);
+        chain_ack &= probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
+                                   wiring::chaincaptain::internal_i2c_scl, addr);
       }
-      if (all_ack)
+      const bool ioe_ack = probe_i2c_ack(ctx, wiring::chaincaptain::internal_i2c_sda,
+                                         wiring::chaincaptain::internal_i2c_scl,
+                                         pmic_ops::ioe1_i2c_addr);
+      if (chain_ack && ioe_ack)
       {
         candidate_ = candidate_t::chaincaptain;
         return true;
       }
       static constexpr std::uint8_t paper_addresses[] = { 0x32, 0x44 };
-      all_ack = true;
+      bool paper_ack = true;
       for (auto addr : paper_addresses)
       {
-        all_ack &= probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
-                                 wiring::papercolor::internal_i2c_scl, addr);
+        paper_ack &= probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
+                                   wiring::papercolor::internal_i2c_scl, addr);
       }
-      candidate_ = all_ack ? candidate_t::papercolor : candidate_t::none;
-      return all_ack;
+      // After a power-on IOE1 answers hundreds of milliseconds later than the
+      // other devices. Without this match the scan would end with no retry.
+      // Check the PM1 ID here so that circuits without a PM1 do not cause retries.
+      candidate_ = paper_ack ? candidate_t::papercolor
+                 : chain_ack && pm1_present(ctx, 20) ? candidate_t::chaincaptain
+                                                     : candidate_t::none;
+      return candidate_ != candidate_t::none;
     }
     bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
     {
       if (result == nullptr || candidate_ == candidate_t::none) { return false; }
-      std::uint8_t pm1_id[2] = {};
-      if (!probe_i2c_read(ctx, wiring::chaincaptain::internal_i2c_sda,
-                          wiring::chaincaptain::internal_i2c_scl,
-                          pmic_ops::pm1_i2c_addr, 0, pm1_id, sizeof(pm1_id),
-                          pmic_ops::pm1_i2c_freq, 200)
-       || (static_cast<std::uint16_t>(pm1_id[1]) << 8 | pm1_id[0])
-            != pmic_ops::pm1_device_id)
-      {
-        return false;
-      }
+      if (!pm1_present(ctx, 200)) { return false; }
       if (candidate_ == candidate_t::chaincaptain)
       {
         std::uint8_t ioe_id[2] = {};
@@ -647,12 +723,26 @@ namespace m5
       // 0x44 on PaperColor is the SHT40 humidity sensor (no ID register).
       if (!probe_i2c_ack(ctx, wiring::papercolor::internal_i2c_sda,
                          wiring::papercolor::internal_i2c_scl, 0x44))
-      { return false; }
+      {
+        // The PM1 on these pins excludes the later families. Retry for IOE1
+        // without letting them probe the pins of this board.
+        if (candidate_ == candidate_t::chaincaptain) { ctx.family_identified = true; }
+        return false;
+      }
       result->assign(&desc_papercolor);
       return true;
     }
 
   private:
+    static bool pm1_present(probe_ctx_t& ctx, std::uint32_t poll_ms)
+    {
+      std::uint8_t id[2] = {};
+      return probe_i2c_read(ctx, wiring::chaincaptain::internal_i2c_sda,
+                            wiring::chaincaptain::internal_i2c_scl,
+                            pmic_ops::pm1_i2c_addr, 0, id, sizeof(id),
+                            pmic_ops::pm1_i2c_freq, poll_ms)
+          && (static_cast<std::uint16_t>(id[1]) << 8 | id[0]) == pmic_ops::pm1_device_id;
+    }
     enum class candidate_t : std::uint8_t { none, chaincaptain, papercolor };
     static const board_def_t* const members_[];
     mutable candidate_t candidate_ = candidate_t::none;
@@ -934,6 +1024,53 @@ namespace m5
   const board_def_t* const powerhub_detector_t::members_[] = { &desc_powerhub.def, nullptr };
   static const powerhub_detector_t powerhub_detector;
 
+  class roller72_detector_t final : public board_detector_t
+  {
+  public:
+    roller72_detector_t() : board_detector_t(members_) {}
+    bool signature(probe_ctx_t& ctx) const override
+    {
+      const int sda = wiring::roller72::internal_i2c_sda;
+      const int scl = wiring::roller72::internal_i2c_scl;
+      return probe_i2c_ack(ctx, sda, scl, 0x40)
+          && probe_i2c_ack(ctx, sda, scl, 0x41)
+          && probe_i2c_ack(ctx, sda, scl, 0x68);
+    }
+    bool confirm(probe_ctx_t& ctx, board_result_t* result) const override
+    {
+      if (result == nullptr) { return false; }
+      const int sda = wiring::roller72::internal_i2c_sda;
+      const int scl = wiring::roller72::internal_i2c_scl;
+      // INA226-compatible monitors: the configuration register must be
+      // readable. Vendor IDs are not checked, so second-source parts pass.
+      for (const auto addr : { std::uint8_t(0x40), std::uint8_t(0x41) })
+      {
+        std::uint8_t config[2] = {};
+        if (!probe_i2c_read(ctx, sda, scl, addr, 0x00, config, sizeof(config), 100000, 0))
+        { return false; }
+      }
+      std::uint8_t bmi_id = 0;
+      if (!probe_i2c_read(ctx, sda, scl, 0x68, 0x00, &bmi_id, 1, 100000, 0)
+       || bmi_id != 0x24) { return false; }
+      ctx.family_identified = true;
+      io::pin_high(roller72_lcd_power_pin);
+      io::pin_mode(roller72_lcd_power_pin, io::pin_mode_t::output);
+      io::delay_ms(roller72_lcd_power_on_ms);
+      if (!probe_spi_id(ctx, desc_roller72, roller72_probes,
+                        sizeof(roller72_probes) / sizeof(roller72_probes[0]), result,
+                        specs::roller72::bus_three_wire))
+      {
+        ctx.transaction->restore_to_snapshot({ roller72_lcd_power_pin });
+        return false;
+      }
+      return true;
+    }
+  private:
+    static const board_def_t* const members_[];
+  };
+  const board_def_t* const roller72_detector_t::members_[] = { &desc_roller72.def, nullptr };
+  static const roller72_detector_t roller72_detector;
+
   static const board_def_t* const dial_members[] = { &desc_dial.def, nullptr };
   static constexpr spi_id_member_t dial_member_descs[] = {
     { &desc_dial, dial_probes, sizeof(dial_probes) / sizeof(dial_probes[0]),
@@ -1201,6 +1338,7 @@ namespace m5
   construct_status_t construct_atoms3(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_atoms3r(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_dinmeter(const board_result_t& result, display_parts_t* parts);
+  construct_status_t construct_roller72(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_airq(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_stamplc(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_dial(const board_result_t& result, display_parts_t* parts);
@@ -1212,6 +1350,7 @@ namespace m5
   construct_status_t construct_papermono(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_chaincaptain(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_papercolor(const board_result_t& result, display_parts_t* parts);
+  construct_status_t construct_papercolormax(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_papers3(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_paperdiy(const board_result_t& result, display_parts_t* parts);
   construct_status_t construct_cores3(const board_result_t& result, display_parts_t* parts);
@@ -1244,6 +1383,7 @@ namespace m5
     { &desc_stamps3bat, construct_displayless, "board_M5StampS3Bat", nullptr },
     { &desc_stamps3mini, construct_displayless, "board_M5StampS3Mini", nullptr },
     { &desc_dinmeter, construct_dinmeter, "board_M5DinMeter", nullptr },
+    { &desc_roller72, construct_roller72, "board_M5Roller72", nullptr, fixed_prepare_roller72 },
     { &desc_airq, construct_airq, "M5AirQ", nullptr, fixed_prepare_airq },
     { &desc_stamplc, construct_stamplc, "board_M5StamPLC", nullptr },
     { &desc_dial, construct_dial, "board_M5Dial", nullptr },
@@ -1255,6 +1395,7 @@ namespace m5
     { &desc_papermono, construct_papermono, "board_M5PaperMono", nullptr },
     { &desc_chaincaptain, construct_chaincaptain, "board_M5ChainCaptain", nullptr },
     { &desc_papercolor, construct_papercolor, "board_M5PaperColor", nullptr },
+    { &desc_papercolormax, construct_papercolormax, "board_M5PaperColorMax", nullptr },
     { &desc_papers3, construct_papers3, "board_M5PaperS3", nullptr },
     { &desc_paperdiy, construct_paperdiy, "board_M5PaperDIY", nullptr },
   };

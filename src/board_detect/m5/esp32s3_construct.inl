@@ -143,6 +143,39 @@ namespace m5
     return construct_status(out.release_to(parts));
   }
 
+  static constexpr spi_bus_desc_t bus_roller72 =
+    spi_bus(static_cast<spi_host_device_t>(specs::roller72::bus_host))
+      .with_freq(specs::roller72::bus_freq_write, specs::roller72::bus_freq_read)
+      .with_pins(wiring::roller72::display_sclk, wiring::roller72::display_mosi,
+                 wiring::roller72::display_miso, wiring::roller72::display_dc)
+      .with_three_wire(specs::roller72::bus_three_wire)
+      .with_dma_channel(SPI_DMA_CH_AUTO);
+  static constexpr panel_desc_t panel_roller72 =
+    panel()
+      .with_size(specs::roller72::panel_st7789v2::width,
+                 specs::roller72::panel_st7789v2::height)
+      .with_offset(specs::roller72::panel_st7789v2::offset_x,
+                   specs::roller72::panel_st7789v2::offset_y)
+      .with_pins(wiring::roller72::display_cs, wiring::roller72::display_rst)
+      .with_rotation(specs::roller72::panel_st7789v2::rotation_offset, 0)
+      .with_invert(specs::roller72::panel_st7789v2::invert)
+      .with_readable(specs::roller72::panel_st7789v2::readable)
+      .with_bus_shared(false);
+  static constexpr pwm_light_desc_t light_roller72 =
+    pwm_light(wiring::roller72::backlight_gpio, specs::roller72::backlight::freq,
+              specs::roller72::backlight::channel)
+      .with_invert(specs::roller72::backlight::invert)
+      .with_offset(specs::roller72::backlight::offset);
+
+  construct_status_t construct_roller72(const board_result_t&, display_parts_t* parts)
+  {
+    display_parts_owner_t out;
+    out.bus.reset(make_spi_bus(bus_roller72));
+    out.panel.reset(make_panel<Panel_ST7789>(panel_roller72, out.bus.get()));
+    out.light.reset(make_pwm_light(light_roller72));
+    return construct_status(out.release_to(parts));
+  }
+
   static constexpr spi_bus_desc_t bus_airq =
     spi_bus(static_cast<spi_host_device_t>(specs::airq::bus_host))
       .with_freq(specs::airq::bus_freq_write, specs::airq::bus_freq_read)
@@ -243,12 +276,24 @@ namespace m5
                   specs::dial::touch::y_min, specs::dial::touch::y_max)
       .with_rotation(specs::dial::touch::rotation_offset);
 
+  // Lower the backlight PWM GPIO drive capability on M5Dial (G9) to reduce
+  // switching-edge coupling onto the adjacent internal I2C lines (G11/G12).
+  struct Light_M5Dial : public lgfx::Light_PWM
+  {
+    bool init(std::uint8_t brightness) override
+    {
+      if (!lgfx::Light_PWM::init(brightness)) { return false; }
+      (void)gpio_set_drive_capability(static_cast<gpio_num_t>(config().pin_bl), GPIO_DRIVE_CAP_1);
+      return true;
+    }
+  };
+
   construct_status_t construct_dial(const board_result_t&, display_parts_t* parts)
   {
     display_parts_owner_t out;
     out.bus.reset(make_spi_bus(bus_dial));
     out.panel.reset(make_panel<Panel_GC9A01>(panel_dial, out.bus.get()));
-    out.light.reset(make_pwm_light(light_dial));
+    out.light.reset(make_pwm_light<Light_M5Dial>(light_dial));
     out.touch.reset(make_i2c_touch<lgfx::Touch_FT5x06>(touch_dial));
     out.panel->touch(out.touch.get());
     return construct_status(out.release_to(parts));
@@ -572,6 +617,40 @@ namespace m5
       wiring::chaincaptain::internal_i2c_scl,
       specs::chaincaptain::backlight_i2c::i2c_addr,
       specs::chaincaptain::pmic::i2c_freq));
+    return construct_status(out.release_to(parts));
+#endif
+  }
+
+  static constexpr spi_bus_desc_t bus_papercolormax =
+    spi_bus(static_cast<spi_host_device_t>(specs::papercolormax::bus_host))
+      .with_freq(specs::papercolormax::bus_freq_write, specs::papercolormax::bus_freq_read)
+      .with_pins(wiring::papercolormax::display_sclk, wiring::papercolormax::display_mosi,
+                 wiring::papercolormax::display_miso, wiring::papercolormax::display_dc)
+      .with_three_wire(specs::papercolormax::bus_three_wire)
+      .with_dma_channel(SPI_DMA_CH_AUTO);
+  static constexpr panel_desc_t panel_papercolormax =
+    panel().with_size(specs::papercolormax::panel_pv61522::width,
+                      specs::papercolormax::panel_pv61522::height)
+      .with_offset(specs::papercolormax::panel_pv61522::offset_x,
+                   specs::papercolormax::panel_pv61522::offset_y)
+      .with_pins(wiring::papercolormax::display_cs, wiring::papercolormax::display_rst,
+                 wiring::papercolormax::display_busy)
+      .with_rotation(specs::papercolormax::panel_pv61522::rotation_offset)
+      .with_invert(specs::papercolormax::panel_pv61522::invert)
+      .with_readable(specs::papercolormax::panel_pv61522::readable)
+      .with_bus_shared(true);
+
+  construct_status_t construct_papercolormax(const board_result_t&, display_parts_t* parts)
+  {
+#if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT)) || !defined(CONFIG_SPIRAM_MODE_OCT)
+    (void)parts;
+    ESP_LOGE("M5GFX", "M5PaperColorMax need OPI-PSRAM enabled");
+    return construct_status_t::no_display;
+#else
+    display_parts_owner_t out;
+    out.bus.reset(make_spi_bus(bus_papercolormax));
+    auto* panel = new Panel_PV61522(wiring::papercolormax::display_cs_slave, wiring::papercolormax::display_route);
+    out.panel.reset(apply_panel_desc(panel, panel_papercolormax, out.bus.get()));
     return construct_status(out.release_to(parts));
 #endif
   }

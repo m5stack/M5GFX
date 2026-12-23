@@ -45,6 +45,9 @@ construct_status_t construct_dial(const board_result_t &, display_parts_t *) {
 construct_status_t construct_dinmeter(const board_result_t &, display_parts_t *) {
   std::abort();
 }
+construct_status_t construct_roller72(const board_result_t &, display_parts_t *) {
+  std::abort();
+}
 construct_status_t construct_nesson1(const board_result_t &, display_parts_t *) {
   std::abort();
 }
@@ -52,6 +55,9 @@ construct_status_t construct_paper(const board_result_t &, display_parts_t *) {
   std::abort();
 }
 construct_status_t construct_papercolor(const board_result_t &, display_parts_t *) {
+  std::abort();
+}
+construct_status_t construct_papercolormax(const board_result_t &, display_parts_t *) {
   std::abort();
 }
 construct_status_t construct_paperdiy(const board_result_t &, display_parts_t *) {
@@ -142,12 +148,16 @@ inline const char *name(m5gfx::board_detect::m5::construct_fn_t function) {
     return "construct_dial";
   if (function == construct_dinmeter)
     return "construct_dinmeter";
+  if (function == construct_roller72)
+    return "construct_roller72";
   if (function == construct_nesson1)
     return "construct_nesson1";
   if (function == construct_paper)
     return "construct_paper";
   if (function == construct_papercolor)
     return "construct_papercolor";
+  if (function == construct_papercolormax)
+    return "construct_papercolormax";
   if (function == construct_paperdiy)
     return "construct_paperdiy";
   if (function == construct_papermono)

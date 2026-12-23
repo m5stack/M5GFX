@@ -502,44 +502,45 @@ static void wait_finished(const bdops::i2c_device_t& device,
 
 static void test_pm1_member_boot_wait()
 {
+  const unsigned limit = pmicops::ioe1_boot_timeout_ms;
+  // IOE1 has been measured to need about 700 ms after a cold start.
+  assert(limit >= 1000);
   const std::int8_t pins[] = { 39, 16 };
   const bdops::gpio_scope_t scope = { 49, pins, 2 };
-  const bdops::op_list_t sequences[] = {
-    bdops::list(pmicops::stopwatch_power_on), bdops::list(pmicops::papermono_power_on)
+  // Writes on success, and the writes and operation index where a timeout stops.
+  const struct { bdops::op_list_t ops; unsigned writes, writes_before, wait_index; } sequences[] = {
+    { bdops::list(pmicops::stopwatch_power_on), 12, 3, 5 },
+    { bdops::list(pmicops::papermono_power_on), 11, 3, 5 },
+    { bdops::list(pmicops::toughc5_power_on), 14, 0, 0 },
+    { bdops::list(pmicops::corematrix_power_on), 6, 2, 2 },
+    { bdops::list(pmicops::chaincaptain_power_on), 8, 2, 2 },
   };
   for (const auto& sequence : sequences)
   {
-    for (unsigned ready_at : { 0u, 230u, 499u, 500u, 501u })
+    for (unsigned ready_at : { 0u, 230u, 700u, limit - 1, limit, limit + 1 })
     {
       fake_t fake;
       fake.check_ioe_wait = true;
       fake.ioe_ready_at = ready_at;
       const auto result = bdops::run_ops(ports, 1, pmicops::pm1_family_devices, 2,
-                                        sequence.data, sequence.size, scope, nullptr,
+                                        sequence.ops.data, sequence.ops.size, scope, nullptr,
                                         wait_finished);
-      const bool success = ready_at < 500;
+      const bool success = ready_at < limit;
       assert((result.status == bdops::op_status_t::ok) == success);
       assert(fake.wait_notifications == 1 && fake.wait_succeeded == success);
-      assert(fake.wait_elapsed == (success ? ready_at : 500));
+      assert(fake.wait_elapsed == (success ? ready_at : limit));
       // PM1 writes precede the wait; no IOE1 access precedes readiness.
-      assert(fake.writes.size() == (success ? (sequence.data == pmicops::stopwatch_power_on ? 12u : 11u) : 3u));
-      if (!success) { assert(result.status == bdops::op_status_t::timeout && result.failed_index == 5); }
+      assert(fake.writes.size() == (success ? sequence.writes : sequence.writes_before));
+      if (!success) { assert(result.status == bdops::op_status_t::timeout && result.failed_index == sequence.wait_index); }
     }
   }
-  // Shared devices do not add a boot wait to other PM1/IOE1 users.
-  fake_t chain;
-  chain.ready_failures = 1000;
-  auto result = bdops::run_ops(ports, 1, pmicops::pm1_family_devices, 2,
-                               pmicops::chaincaptain_power_on,
-                               sizeof(pmicops::chaincaptain_power_on) / sizeof(pmicops::chaincaptain_power_on[0]),
-                               scope, nullptr, wait_finished);
-  assert(result.status == bdops::op_status_t::ok && chain.ready_attempts == 0 && chain.wait_notifications == 0);
+  // A board without IOE1 does not wait.
   fake_t stick;
   stick.ready_failures = 1000;
-  result = bdops::run_ops(ports, 1, pmicops::pm1_devices, 1,
-                         pmicops::sticks3_power_on,
-                         sizeof(pmicops::sticks3_power_on) / sizeof(pmicops::sticks3_power_on[0]),
-                         scope, nullptr, wait_finished);
+  const auto result = bdops::run_ops(ports, 1, pmicops::pm1_devices, 1,
+                                     pmicops::sticks3_power_on,
+                                     sizeof(pmicops::sticks3_power_on) / sizeof(pmicops::sticks3_power_on[0]),
+                                     scope, nullptr, wait_finished);
   assert(result.status == bdops::op_status_t::ok && stick.ready_attempts == 0 && stick.wait_notifications == 0);
 }
 

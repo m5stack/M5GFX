@@ -51,9 +51,20 @@
 #include "lgfx/v1/LGFX_Sprite.hpp"
 #include "lgfx/v1/LGFX_Button.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 #include <memory>
+
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+namespace lgfx
+{
+inline namespace v1
+{
+  struct Panel_DSI;
+}
+}
+#endif
 
 namespace m5gfx
 {
@@ -202,22 +213,32 @@ namespace m5gfx
       int32_t cursor_x, cursor_y;
     };
 
-    std::shared_ptr<lgfx::Panel_Device> _panel_last;
     std::shared_ptr<lgfx::ITouch> _touch_last;
 #if defined ( ESP_PLATFORM )
     std::shared_ptr<lgfx::IBus> _bus_last;
     std::shared_ptr<lgfx::ILight> _light_last;
+#if defined ( CONFIG_IDF_TARGET_ESP32P4 )
+    lgfx::Panel_DSI* _dsi_panel = nullptr;
 #endif
+#endif
+    // Declared after the bus and the light so it is destroyed first: the panel destructor
+    // may still use both (Panel_DSI turns the LCD off before stopping its video stream).
+    std::shared_ptr<lgfx::Panel_Device> _panel_last;
     std::vector<DisplayState> _displayStateStack;
     board_t _board_candidate = board_t::board_unknown;
     detect_config_t _detect_config;
     bool _detect_started = false;
     board_t _fixed_board = board_t::board_unknown;
+    uint8_t _buffer_count = 1;
 
     bool init_impl(bool use_reset, bool use_clear) override;
     bool _init_adopted_panel(bool use_clear);
     bool _adopt_detected_parts(lgfx::IBus* bus, lgfx::Panel_Device* panel_part,
-                               lgfx::ILight* light, lgfx::ITouch* touch);
+                               lgfx::ILight* light, lgfx::ITouch* touch
+#if defined ( CONFIG_IDF_TARGET_ESP32P4 )
+                             , lgfx::Panel_DSI* dsi_panel = nullptr
+#endif
+                              );
     void _set_backlight(lgfx::ILight* bl);
     void _set_pwm_backlight(int16_t pin, uint8_t ch, uint32_t freq = 12000, bool invert = false, uint8_t offset = 0);
 
@@ -238,6 +259,37 @@ namespace m5gfx
     void setDetectConfig(const detect_config_t& config);
     /// Returns the stored settings, as requested.
     const detect_config_t& getDetectConfig(void) const { return _detect_config; }
+    /// Sets the frame buffer count requested for a detected panel (currently Panel_DSI only).
+    /// Must be called before init(); clamped to 1..3.
+    void setBufferCount(uint8_t count) { _buffer_count = std::max<uint8_t>(1, std::min<uint8_t>(count, 3)); }
+    /// Returns the requested frame buffer count. The allocated count is getBufferCount() of the panel;
+    /// cast getPanel() to lgfx::Panel_DSI* only when the board is known to use a DSI panel.
+    uint8_t getBufferCount(void) const { return _buffer_count; }
+    /// Select the buffer later drawing writes into. false when this is not the detected DSI panel
+    /// or the index is out of range. Does not change which buffer is shown.
+    bool setDrawBufferIndex(size_t index);
+    /// Select the buffer the panel scans. Returns false when this is not the detected DSI panel,
+    /// before a successful init, when index is out of range, when switching to another buffer while
+    /// refresh notice is unbound, on draw_bitmap failure (shown buffer record unchanged, though
+    /// pending wait count may be cleared and draw buffer may be written back), or when waiting for
+    /// the refresh notice times out (~100 ms; request accepted and recorded with pending range
+    /// written back before waiting when index is also the draw buffer — call again with the same
+    /// index and no intervening call for another valid index, even a failed one, to finish waiting).
+    /// When initialized and notice-bound, with no intervening call for another valid index between
+    /// setVisibleBufferIndex() and getVisibleBufferIndex(), a valid getVisibleBufferIndex()
+    /// (!= static_cast<size_t>(-1)) equal to index distinguishes timeout from no-change failure;
+    /// if waiting is abandoned, synchronization is lost and it is unknown when the previous buffer
+    /// is no longer scanned. Not safe from an ISR.
+    /// A raw write to the draw buffer (getBuffer()) must be passed to display(x, y, w, h) before showing that buffer. A raw write to another buffer must make that buffer the draw buffer first, then call display.
+    /// Do not call esp_lcd_dpi_panel_register_event_callbacks() on the panel handle while using
+    /// setVisibleBufferIndex(): it replaces the internal callback and causes waits to time out.
+    /// IDF without on_frame_buf_complete (5.5.0-5.5.4, 6.0.0-6.0.2), built for ESP32-P4 rev3+,
+    /// delivers the notice from VSYNC, so the previous buffer may still be scanned.
+    bool setVisibleBufferIndex(size_t index);
+    /// Recorded index of the buffer selected for scanning on the detected DSI panel, or
+    /// static_cast<size_t>(-1) when this is not the detected DSI panel or before a successful init.
+    /// Reflects the recorded selection, not a hardware readback of the buffer currently scanned.
+    size_t getVisibleBufferIndex(void) const;
 
     void progressBar(int x, int y, int w, int h, uint8_t val);
     void pushState(void);

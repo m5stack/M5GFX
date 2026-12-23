@@ -76,6 +76,7 @@
 #elif defined ( CONFIG_IDF_TARGET_ESP32S3 )
 
 #include "lgfx/v1/panel/Panel_ED2208.hpp"
+#include "lgfx/v1/panel/Panel_PV61522.hpp"
 
 #if defined (CONFIG_SPIRAM_MODE_OCT)
  #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
@@ -860,10 +861,18 @@ namespace m5gfx
 #include "board_detect/detection_integration.inl"
 
   bool M5GFX::_adopt_detected_parts(lgfx::IBus* bus, lgfx::Panel_Device* panel_part,
-                                    lgfx::ILight* light, lgfx::ITouch* touch)
+                                    lgfx::ILight* light, lgfx::ITouch* touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                  , lgfx::Panel_DSI* dsi_panel
+#endif
+                                   )
   {
-    _bus_last.reset(bus);
+    // Panel first: a replaced panel's destructor may still use the old bus and light.
     _panel_last.reset(panel_part);
+    _bus_last.reset(bus);
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    _dsi_panel = dsi_panel;
+#endif
     _light_last.reset(light);
     _touch_last.reset(touch);
     if (light != nullptr && panel_part != nullptr) { panel_part->setLight(light); }
@@ -918,7 +927,11 @@ namespace m5gfx
           [this](board_detect::m5::display_parts_t& parts, board_t representative_board)
           {
             return !reject_detected_setup(representative_board)
-                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch);
+                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                       , parts.dsi_panel
+#endif
+                                        );
           });
         if (!outcome.adopted) { return false; }
         _board = _fixed_board;
@@ -1002,7 +1015,11 @@ namespace m5gfx
           [this](board_detect::m5::display_parts_t& parts, board_t representative_board)
           {
             return !reject_detected_setup(representative_board)
-                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch);
+                && _adopt_detected_parts(parts.bus, parts.panel, parts.light, parts.touch
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+                                       , parts.dsi_panel
+#endif
+                                        );
           });
         if (!package.keep_panel_during_attempt || !result.adopted)
         {
@@ -1047,11 +1064,35 @@ namespace m5gfx
 
   bool M5GFX::_init_adopted_panel(bool use_clear)
   {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      auto detail = _dsi_panel->config_detail();
+      detail.fb_num = _buffer_count;
+      _dsi_panel->config_detail(detail);
+    }
+#endif
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+    // Roller72 powers its panel from G45 just before init, so the panel RAM
+    // holds noise. Keep the backlight off until the cleared frame is scanned out.
+    const bool hold_backlight = (_board == board_t::board_M5Roller72);
+    const uint8_t brightness = _brightness;
+    if (hold_backlight) { _brightness = 0; }
+#endif
     // Detection and preparation have already handled reset. Construction
     // and panel initialisation must not pulse it again.
     if (false == LGFX_Device::init_impl(false, use_clear)) {
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+      if (hold_backlight) { _brightness = brightness; }
+#endif
       return false;
     }
+#if defined (CONFIG_IDF_TARGET_ESP32S3)
+    if (hold_backlight)
+    {
+      lgfx::delay(35);  // the cleared frame needs up to 30 ms to reach the screen
+      setBrightness(brightness);
+    }
+#endif
 
 #if defined (CONFIG_IDF_TARGET_ESP32S3)
     switch (_board) {
@@ -1119,6 +1160,7 @@ namespace m5gfx
     case board_M5Paper:        title = "M5Paper";        break;
     case board_M5PaperS3:      title = "M5PaperS3";      break;
     case board_M5PaperDIY:     title = "M5PaperDIY";     break;
+    case board_M5PaperColorMax: title = "M5PaperColorMax"; break;
     case board_M5PaperColor:   title = "M5PaperColor";   break;
     case board_M5PaperMono:    title = "M5PaperMono";    break;
     case board_M5Tough:        title = "M5Tough";        break;
@@ -1135,6 +1177,7 @@ namespace m5gfx
     case board_M5Cardputer:    title = "M5Cardputer";    break;
     case board_M5CardputerADV: title = "M5CardputerADV"; break;
     case board_M5DinMeter:     title = "M5DinMeter";     break;
+    case board_M5Roller72:     title = "M5Roller72";     break;
     case board_M5AirQ:         title = "M5AirQ";         break;
     case board_M5VAMeter:      title = "M5VAMeter";      break;
     case board_M5StamPLC:      title = "M5StamPLC";      break;
@@ -1163,6 +1206,13 @@ namespace m5gfx
       h = 960;
       pnl_cfg.offset_rotation = 0;
       p->setColorDepth(lgfx::color_depth_t::grayscale_8bit);
+      r = 0;
+      break;
+
+    case board_M5PaperColorMax:
+      w = 1200;
+      h = 1600;
+      pnl_cfg.offset_rotation = 0;
       r = 0;
       break;
 
@@ -1198,6 +1248,7 @@ namespace m5gfx
     case board_M5Cardputer:
     case board_M5CardputerADV:
     case board_M5DinMeter:
+    case board_M5Roller72:
       w = 240;
       h = 135;
       pnl_cfg.offset_rotation = 0;
@@ -1233,6 +1284,11 @@ namespace m5gfx
       case board_M5VAMeter:
       w = 240;
       h = 240;
+      break;
+
+    case board_M5CoreP4X:
+      w = 480;
+      h = 480;
       break;
 
     case board_M5StamP4XHub:
@@ -1295,6 +1351,38 @@ namespace m5gfx
 
 
 #endif  /// end of if defined (ESP_PLATFORM)
+
+  bool M5GFX::setDrawBufferIndex(size_t index)
+  {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      return _dsi_panel->setDrawBufferIndex(index);
+    }
+#endif
+    (void)index;
+    return false;
+  }
+
+  bool M5GFX::setVisibleBufferIndex(size_t index)
+  {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      return _dsi_panel->setVisibleBufferIndex(index);
+    }
+#endif
+    (void)index;
+    return false;
+  }
+
+  size_t M5GFX::getVisibleBufferIndex(void) const
+  {
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+    if (_dsi_panel != nullptr && _dsi_panel == _panel_last.get() && _dsi_panel == panel()) {
+      return _dsi_panel->getVisibleBufferIndex();
+    }
+#endif
+    return static_cast<size_t>(-1);
+  }
 
   void M5GFX::progressBar(int x, int y, int w, int h, uint8_t val)
   {

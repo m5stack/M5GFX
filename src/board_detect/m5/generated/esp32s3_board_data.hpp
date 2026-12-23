@@ -217,6 +217,23 @@ namespace dinmeter {
   constexpr bool touches_opi_pins = false;
 } // namespace dinmeter
 
+namespace roller72 {
+  constexpr std::int8_t display_sclk = 39;
+  constexpr std::int8_t display_mosi = 40;
+  constexpr std::int8_t display_miso = -1;
+  constexpr std::int8_t display_dc = 41;
+  constexpr std::int8_t display_cs = 38;
+  constexpr std::int8_t display_rst = 42;
+  constexpr std::int8_t display_busy = -1;
+  constexpr std::int8_t internal_i2c_sda = 1;
+  constexpr std::int8_t internal_i2c_scl = 2;
+  constexpr std::int8_t internal_i2c_port = 1;
+  constexpr std::int8_t reset_gpio = 42;
+  constexpr std::int8_t backlight_gpio = 7;
+  constexpr std::int8_t hold[] = { 38 };
+  constexpr bool touches_opi_pins = false;
+} // namespace roller72
+
 namespace airq {
   constexpr detect_class_expected_t detect_class_expected = { 0x4ULL, 0x0ULL, 0x0ULL, 0x4ULL, 0x0ULL };
   constexpr std::int8_t display_sclk = 5;
@@ -396,6 +413,23 @@ namespace papercolor {
   constexpr std::int8_t hold[] = { 47, 44 };
   constexpr bool touches_opi_pins = false;
 } // namespace papercolor
+
+namespace papercolormax {
+  constexpr std::int8_t display_sclk = 14;
+  constexpr std::int8_t display_mosi = 21;
+  constexpr std::int8_t display_miso = 47;
+  constexpr std::int8_t display_dc = 12;
+  constexpr std::int8_t display_cs = 13;
+  constexpr std::int8_t display_rst = 10;
+  constexpr std::int8_t display_busy = 11;
+  constexpr std::int8_t display_cs_slave = 6;
+  constexpr std::int8_t display_route = 46;
+  constexpr std::int8_t internal_i2c_sda = 1;
+  constexpr std::int8_t internal_i2c_scl = 2;
+  constexpr std::int8_t internal_i2c_port = 1;
+  constexpr std::int8_t hold[] = { 13, 6 };
+  constexpr bool touches_opi_pins = false;
+} // namespace papercolormax
 
 namespace papers3 {
   constexpr std::int8_t display_data0 = 6;
@@ -847,6 +881,39 @@ namespace backlight {
 
 } } } } } // namespace m5gfx::board_detect::m5::specs::dinmeter
 
+namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace roller72 {
+constexpr int bus_host = SPI3_HOST;
+constexpr std::uint32_t bus_freq_write = 40000000;
+constexpr std::uint32_t bus_freq_read = 16000000;
+constexpr bool bus_three_wire = true;
+
+namespace panel_st7789v2 {
+  constexpr int width = 135;
+  constexpr int height = 240;
+  constexpr int memory_width = setup_sentinel::keep_dimension;
+  constexpr int memory_height = setup_sentinel::keep_dimension;
+  constexpr int offset_x = 52;
+  constexpr int offset_y = 40;
+  constexpr int rotation_offset = 1;
+  constexpr int invert = 1;
+  constexpr int readable = 0;
+} // namespace panel_st7789v2
+
+namespace probe_st7789v2 {
+  constexpr std::uint8_t cmd = 0x4;
+  constexpr std::uint32_t mask = 0xFB;
+  constexpr std::uint32_t values[] = { 0x81 };
+} // namespace probe_st7789v2
+
+namespace backlight {
+  constexpr std::uint32_t freq = 256;
+  constexpr std::uint8_t channel = 7;
+  constexpr bool invert = true;
+  constexpr std::uint8_t offset = 16;
+} // namespace backlight
+
+} } } } } // namespace m5gfx::board_detect::m5::specs::roller72
+
 namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace airq {
 constexpr int bus_host = SPI2_HOST;
 constexpr std::uint32_t bus_freq_write = 40000000;
@@ -1193,6 +1260,32 @@ namespace pmic {
 } // namespace pmic
 
 } } } } } // namespace m5gfx::board_detect::m5::specs::papercolor
+
+namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace papercolormax {
+constexpr int bus_host = SPI2_HOST;
+constexpr std::uint32_t bus_freq_write = 20000000;
+constexpr std::uint32_t bus_freq_read = 1000000;
+constexpr bool bus_three_wire = false;
+
+namespace panel_pv61522 {
+  constexpr int width = 1200;
+  constexpr int height = 1600;
+  constexpr int memory_width = setup_sentinel::keep_dimension;
+  constexpr int memory_height = setup_sentinel::keep_dimension;
+  constexpr int offset_x = setup_sentinel::keep_offset;
+  constexpr int offset_y = setup_sentinel::keep_offset;
+  constexpr int rotation_offset = setup_sentinel::keep_u8;
+  constexpr int invert = setup_sentinel::keep_i8;
+  constexpr int readable = 1;
+} // namespace panel_pv61522
+
+namespace pmic {
+  constexpr std::uint8_t i2c_addr = 0x6E;
+  constexpr std::uint32_t i2c_freq = 100000;
+  constexpr std::uint8_t id_reg = 0x0;
+} // namespace pmic
+
+} } } } } // namespace m5gfx::board_detect::m5::specs::papercolormax
 
 namespace m5gfx { namespace board_detect { namespace m5 { namespace specs { namespace papers3 {
 constexpr std::uint32_t bus_speed = 16000000;

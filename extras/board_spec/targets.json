@@ -105,6 +105,10 @@
         "wiring_fields": ["display", "i2c", "hold", "backlight", "power"], "reset": "display_rst",
         "specs_output": "esp32s3_specs.hpp"
       },
+      "m5roller72": {
+        "wiring_fields": ["display", "i2c", "hold", "backlight"], "desc_internal_i2c": true, "reset": "display_rst",
+        "specs_output": "esp32s3_specs.hpp", "probe_pins": [45]
+      },
       "m5airq": {
         "wiring_fields": ["display", "hold", "power"], "reset": "display_rst",
         "specs_output": "esp32s3_specs.hpp",
@@ -152,6 +156,9 @@
       "m5papercolor": {
         "wiring_fields": ["display", "shared_sd", "i2c", "hold"], "desc_internal_i2c": true, "reset": "display_rst",
         "specs_output": "esp32s3_specs.hpp"
+      },
+      "m5papercolormax": {
+        "wiring_fields": ["display", "i2c", "hold"], "desc_internal_i2c": true, "specs_output": "esp32s3_specs.hpp"
       },
       "m5papers3": {
         "wiring_fields": ["display", "i2c", "power", "touch"], "desc_internal_i2c": true,

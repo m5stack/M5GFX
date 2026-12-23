@@ -18,6 +18,107 @@ static probe_ctx_t context() {
   return c;
 }
 
+static void papercolor_variants() {
+  // Only the soldered devices respond. Register 0 distinguishes the BMI270 and PM1.
+  for (auto missing : {0, 0x6e, 0x32, 0x68, -1, -2}) {
+    host_hardware::reset();
+    host_probes::reset();
+    host_probes::expected_sda = 1;
+    host_probes::expected_scl = 2;
+    host_hardware::wire = [&](int addr, int reg, std::uint8_t *data, std::size_t len, bool write) {
+      assert(!write && (addr == 0x6e || addr == 0x32 || addr == 0x68));
+      if (addr == missing) return false;
+      if (len == 2) { assert(reg == 0 && addr == 0x6e); data[0] = 0x50; data[1] = missing == -1 ? 0 : 0x20; }
+      if (len == 1) { assert(reg == 0 && addr == 0x68); data[0] = missing == -2 ? 0 : 0x24; }
+      return true;
+    };
+    auto ctx = context();
+    board_result_t result;
+    bool found = papercolormax_detector.signature(ctx) && papercolormax_detector.confirm(ctx, &result);
+    assert(found == (missing == 0));
+    if (found) {
+      assert(result.def->id == 36);
+      assert(prepare_detail::list_contains(result.desc->hold_high_pins, 13));
+      assert(prepare_detail::list_contains(result.desc->hold_high_pins, 6));
+      std::uint8_t regs[256] = {};
+      host_hardware::wire = [&](int addr, int reg, std::uint8_t* data, std::size_t len, bool write) {
+        assert(addr == 0x6e && reg >= 0 && len == 1);
+        if (write) regs[reg] = *data;
+        else *data = regs[reg];
+        return true;
+      };
+      assert(prepare(*result.desc, result, ctx));
+      assert(!(result.prepared & prepared_power_failed));
+      assert((regs[0x10] & regs[0x11] & 0x02) != 0);
+    }
+    ++cases;
+  }
+  host_probes::reset();
+  int active_sda = -1;
+  host_probes::expected_i2c = [&](int sda, int scl, std::uint8_t) { assert(scl == 2); active_sda = sda; };
+  host_hardware::wire = [&](int addr, int, std::uint8_t *data, std::size_t len, bool write) {
+    if (active_sda != 3 || write) return false;
+    if (addr == 0x6e && len == 2) { data[0] = 0x50; data[1] = 0x20; }
+    return addr == 0x6e || addr == 0x32 || addr == 0x44;
+  };
+  auto ctx = context();
+  board_result_t result;
+  assert(!papercolormax_detector.signature(ctx));
+  assert(pm1_ext_family_detector.signature(ctx) && pm1_ext_family_detector.confirm(ctx, &result));
+  assert(result.def->id == 28);
+  host_probes::reset();
+  host_hardware::reset();
+  ++cases;
+}
+
+static void pm1_ext_table() {
+  // ChainCaptain, with IOE1 answering or still booting, and PaperColor with and
+  // without answers at the ChainCaptain addresses. IOE1 counts as present
+  // when its register read succeeds; the value is not checked.
+  enum pm1_t { pm1_ok, other_id, read_fails };
+  struct row_t { pm1_t pm1; bool imu, ioe_ack, ioe_read, sht; bool signature, confirmed; board_id_t board; bool identified; };
+  static const row_t rows[] = {
+    { pm1_ok, true, true, true, false, true, true, desc_chaincaptain.def.id, false },
+    { pm1_ok, true, false, false, false, true, false, 0, true },   // cold start: retry
+    { pm1_ok, true, false, true, false, true, true, desc_chaincaptain.def.id, false },  // IOE1 up by the confirmation
+    { pm1_ok, true, true, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, true, false, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, false, false, false, true, true, true, desc_papercolor.def.id, false },
+    { pm1_ok, false, true, true, false, false, false, 0, false },
+    { pm1_ok, false, false, false, false, false, false, 0, false },
+    { other_id, true, false, false, false, false, false, 0, false },  // not a PM1: no retry
+    { read_fails, true, false, false, false, false, false, 0, false },
+  };
+  for (const auto& row : rows) {
+    host_hardware::reset();
+    host_probes::reset();
+    host_probes::expected_sda = 3;
+    host_probes::expected_scl = 2;
+    host_hardware::wire = [&](int addr, int, std::uint8_t* data, std::size_t len, bool write) {
+      assert(!write);
+      switch (addr) {
+      case 0x32: return true;
+      case 0x6e: if (len != 2) return true;
+                 data[0] = 0x50; data[1] = row.pm1 == other_id ? 0 : 0x20;
+                 return row.pm1 != read_fails;
+      case 0x68: return row.imu;
+      case 0x44: return row.sht;
+      case 0x4f: return len == 2 ? row.ioe_read : row.ioe_ack;
+      default: assert(false); return false;
+      }
+    };
+    auto ctx = context();
+    board_result_t result;
+    assert(pm1_ext_family_detector.signature(ctx) == row.signature);
+    assert(pm1_ext_family_detector.confirm(ctx, &result) == row.confirmed);
+    assert(!row.confirmed || result.def->id == row.board);
+    assert(ctx.family_identified == row.identified);
+    ++cases;
+  }
+  host_probes::reset();
+  host_hardware::reset();
+}
+
 static void pm1_table() {
   // 0 = no StopWatch touch, 1 = CST820 at 0x15, 2 = CST9217 at 0x5A.
   for (int sw = 0; sw < 3; ++sw)
@@ -512,6 +613,115 @@ static void fixed_core_s3() {
   ++cases;
 }
 
+static void roller72_table() {
+  const auto reset_host = []() {
+    host_hardware::reset();
+    host_probes::reset();
+    host_probes::expected_sda = 1;
+    host_probes::expected_scl = 2;
+  };
+  // A read of bad_addr fails (INA226) or returns a wrong chip ID (BMI270).
+  // config is the INA226 configuration value; it is not checked.
+  const auto devices = [](int missing, int bad_addr,
+                          std::uint16_t config) {
+    return [=](int addr, int reg, std::uint8_t *data, std::size_t len,
+               bool write) -> bool {
+      assert(!write);
+      assert(addr == 0x40 || addr == 0x41 || addr == 0x68);
+      if (addr == missing) return false;
+      if (reg < 0) return true;
+      assert(reg == 0x00);
+      std::uint8_t bytes[2] = {};
+      if (addr == 0x40 || addr == 0x41) {
+        if (len != 2 || addr == bad_addr) return false;
+        bytes[0] = std::uint8_t(config >> 8);
+        bytes[1] = std::uint8_t(config);
+      } else {
+        if (len != 1) return false;
+        bytes[0] = addr == bad_addr ? 0x00 : 0x24;
+      }
+      for (std::size_t i = 0; i < len; ++i) data[i] = bytes[i];
+      return true;
+    };
+  };
+  const auto panel_returns = [](std::uint32_t id) {
+    return [id](int sclk, int mosi, int miso, int dc, int cs,
+                std::uint8_t cmd) -> std::uint32_t {
+      assert(sclk == 39 && mosi == 40 && miso == 40 && dc == 41 && cs == 38);
+      assert(cmd == specs::roller72::probe_st7789v2::cmd);
+      return id;
+    };
+  };
+
+  reset_host();
+  host_hardware::wire = devices(-1, -1, 0x4127);
+  host_probes::spi = panel_returns(specs::roller72::probe_st7789v2::values[0]);
+  {
+    auto ctx = context();
+    board_result_t result;
+    assert(roller72_detector.signature(ctx));
+    assert(roller72_detector.confirm(ctx, &result));
+    assert(result.def->id == 37);
+    assert(ctx.family_identified);
+    assert(host_probes::spi_calls == 1);
+    assert(host_hardware::gpio[45].mode == 3 && host_hardware::gpio[45].high);
+    ++cases;
+  }
+
+  for (int missing : {0x40, 0x41, 0x68}) {
+    reset_host();
+    host_hardware::wire = devices(missing, -1, 0x4127);
+    auto ctx = context();
+    assert(!roller72_detector.signature(ctx));
+    assert(host_probes::spi_calls == 0);
+    ++cases;
+  }
+
+  // A second-source INA226 with other vendor IDs and another reset value.
+  reset_host();
+  host_hardware::wire = devices(-1, -1, 0x0000);
+  host_probes::spi = panel_returns(specs::roller72::probe_st7789v2::values[0]);
+  {
+    auto ctx = context();
+    board_result_t result;
+    assert(roller72_detector.confirm(ctx, &result));
+    assert(result.def->id == 37);
+    ++cases;
+  }
+
+  for (int bad_addr : {0x40, 0x41, 0x68}) {
+    reset_host();
+    host_hardware::wire = devices(-1, bad_addr, 0x4127);
+    host_probes::spi = [](int, int, int, int, int, std::uint8_t) -> std::uint32_t {
+      assert(false);
+      return specs::roller72::probe_st7789v2::values[0];
+    };
+    auto ctx = context();
+    board_result_t result;
+    assert(roller72_detector.signature(ctx));
+    assert(!roller72_detector.confirm(ctx, &result));
+    assert(!ctx.family_identified);
+    assert(host_probes::spi_calls == 0);
+    ++cases;
+  }
+
+  reset_host();
+  host_hardware::wire = devices(-1, -1, 0x4127);
+  host_probes::spi = panel_returns(0);
+  {
+    auto ctx = context();
+    board_result_t result;
+    assert(roller72_detector.signature(ctx));
+    assert(!roller72_detector.confirm(ctx, &result));
+    assert(ctx.family_identified);
+    assert(host_probes::spi_calls == 1);
+    assert(host_hardware::gpio[45].mode == 0 && !host_hardware::gpio[45].high);
+    ++cases;
+  }
+  host_probes::reset();
+  host_hardware::reset();
+}
+
 int main() {
   assert(find_board(esp32s3_boards, desc_cores3.def.id)->fixed_prepare == cores3_detail::fixed_prepare);
   assert(find_board(esp32s3_boards, desc_cores3se.def.id)->fixed_prepare ==
@@ -526,6 +736,8 @@ int main() {
                                       pins(wiring::detection::opi_pins), true);
   assert(transaction.valid());
   tx = &transaction;
+  papercolor_variants();
+  pm1_ext_table();
   pm1_table();
   paper_refinement();
   cardputer_table();
@@ -533,5 +745,6 @@ int main() {
   cores3_table();
   cores3_transport();
   fixed_core_s3();
+  roller72_table();
   std::printf("S3 families: %u cases passed\n", cases);
 }
