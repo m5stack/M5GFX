@@ -461,7 +461,7 @@ namespace m5
   // CST9217 (0x5A). Both share the same reset, interrupt, and I2C pins.
   static constexpr std::uint8_t stopwatch_cst9217_addr = 0x5A;
   static constexpr i2c_touch_desc_t touch_stopwatch_cst9217 =
-    touch_stopwatch.with_addr(stopwatch_cst9217_addr).with_range(0, 466, 0, 466);
+    touch_stopwatch.with_addr(stopwatch_cst9217_addr).with_range(0, 465, 0, 465);
 
 #if !defined(M5GFX_AUTODETECT_TEST_STOPWATCH_NO_DISPLAY)
   static bool stopwatch_touch_is_cst9217(void)

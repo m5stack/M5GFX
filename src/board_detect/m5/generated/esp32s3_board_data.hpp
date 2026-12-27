@@ -1135,8 +1135,8 @@ constexpr std::uint32_t bus_freq_read = 1000000;
 constexpr bool bus_three_wire = true;
 
 namespace panel_co5300 {
-  constexpr int width = 468;
-  constexpr int height = 468;
+  constexpr int width = 466;
+  constexpr int height = 466;
   constexpr int memory_width = setup_sentinel::keep_dimension;
   constexpr int memory_height = setup_sentinel::keep_dimension;
   constexpr int offset_x = 6;
@@ -1156,9 +1156,9 @@ namespace touch {
   constexpr std::uint8_t i2c_addr = 0x15;
   constexpr std::uint32_t i2c_freq = 400000;
   constexpr int x_min = 0;
-  constexpr int x_max = 233;
+  constexpr int x_max = 465;
   constexpr int y_min = 0;
-  constexpr int y_max = 233;
+  constexpr int y_max = 465;
   constexpr int rotation_offset = 0;
 } // namespace touch
 
