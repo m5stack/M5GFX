@@ -13,8 +13,8 @@
   "spec": {
     "display": {
       "resolution": [
-        468,
-        468
+        466,
+        466
       ],
       "touch": true
     },
@@ -314,8 +314,8 @@
       "part": "co5300",
       "bus": "main_spi",
       "spec": {
-        "width": 468,
-        "height": 468,
+        "width": 466,
+        "height": 466,
         "offset_x": 6,
         "offset_y": 0,
         "rotation_offset": 0,
@@ -335,9 +335,9 @@
           "i2c_addr": "0x15",
           "spec": {
             "x_min": 0,
-            "x_max": 233,
+            "x_max": 465,
             "y_min": 0,
-            "y_max": 233,
+            "y_max": 465,
             "rotation_offset": 0
           }
         },
@@ -346,9 +346,9 @@
           "i2c_addr": "0x5A",
           "spec": {
             "x_min": 0,
-            "x_max": 466,
+            "x_max": 465,
             "y_min": 0,
-            "y_max": 466,
+            "y_max": 465,
             "rotation_offset": 0
           }
         }
