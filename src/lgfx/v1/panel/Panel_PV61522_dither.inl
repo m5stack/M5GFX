@@ -47,9 +47,9 @@
     constexpr int kGrayDarkLo = 32, kGrayDarkHi = 80;
     constexpr int kGrayHighLo = 208, kGrayHighHi = 240;
 
-    // Near-neutral quality ink penalty: chromatic inks are damped for chroma
-    // in [4,36] with a smooth ramp; black ink is also damped for midtone
-    // source luma in [88,144] using the same ramp weight.
+    // Both ink penalties fade out as chroma rises from 4 to 36.
+    // The black ink penalty also ramps up with source luma from 88 to 144
+    // and retains full luma weight at and above 144.
     constexpr int kQualityChromaLo = 4, kQualityChromaHi = 36;
     constexpr int kQualityGreenPenalty = 40, kQualityChromaPenalty = 32;
     constexpr int kQualityBlackLo = 88, kQualityBlackHi = 144;
@@ -723,7 +723,12 @@
         const uint32_t end = pc->fp_copy(colors, pos, count, pc);
         for (uint32_t i = pos; i < end; ++i) mask |= 1u << i;
         pos = end;
-        if (pos < count) pos = pc->fp_skip(pos, count, pc);
+        if (pos < count) {
+          if (!pc->fp_skip) break;
+          const uint32_t next = pc->fp_skip(pos, count, pc);
+          if (next <= pos) break;
+          pos = next;
+        }
       }
       return mask;
     }

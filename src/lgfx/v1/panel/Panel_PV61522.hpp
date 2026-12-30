@@ -9,6 +9,11 @@
 
 namespace lgfx { inline namespace v1 {
 
+  // The framebuffer stores panel color codes. Set the EPD mode before drawing:
+  // changing it before refresh does not re-quantize pixels or pending rows.
+  // Image and pixel streams use calibrated dithering except in epd_fastest.
+  // epd_fastest, individual pixels, fills and writeBlock use standard
+  // six-color nearest matching without dithering.
   struct Panel_PV61522 : public Panel_HasBuffer
   {
     Panel_PV61522(int slave_cs, int route);

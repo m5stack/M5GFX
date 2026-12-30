@@ -81,7 +81,7 @@ namespace lgfx { inline namespace v1 {
     if (!_fs_row) _fs_row = static_cast<int16_t*>(heap_alloc_psram(sizeof(int16_t) * (size_t(max_dim) + 2) * 3));
     if (!_fs_lines) _fs_lines = static_cast<swap565_t*>(heap_alloc_psram(sizeof(swap565_t) * 3 * size_t(max_dim)));
     if (!_fs_row || !_fs_lines) {
-      // Without the diffuser buffers, FS modes fall back to zero-diffusion nearest.
+      ESP_LOGW("PV61522", "Dithering buffer allocation failed; using nearest-color rendering");
       if (_fs_row) { heap_free(_fs_row); _fs_row = nullptr; }
       if (_fs_lines) { heap_free(_fs_lines); _fs_lines = nullptr; }
     }
@@ -171,25 +171,26 @@ namespace lgfx { inline namespace v1 {
     if (_fs.width == 0) fs_finalize_open_row();
     if (fs_width() > 0) {
       if (_fs.y > 0) fs_process_row(_fs.y - 1, false);
-      const int col = fs_col();
-      if (col > 0) {
-        const swap565_t* slot = _fs_lines + size_t(_fs.y % 3) * fs_max_dim();
-        const int ox = _fs.origin_x;
-        const int oy = _fs.origin_y + _fs.y;
-        for (int i = 0; i < col; ++i) put(ox + i, oy, pv_nearest_wire(slot[i]));
-      }
+      if (_fs.x > 0) fs_process_row(_fs.y, false);
     }
     fs_reset();
   }
 
   void Panel_PV61522::fs_process_row(int y, bool has_next)
   {
-    const int w = fs_width();
+    // Only finish can submit the current, incomplete row. Until then a short
+    // span may still be followed by another chunk of the same scanline.
+    const bool partial = y == _fs.y;
+    const int w = partial ? _fs.x : fs_width();
     if (w <= 0) return;
+    // Start a narrower row independently, without error or text neighbors
+    // from the wider stream. Keep y for the ring buffer and panel position.
+    if (partial) memset(_fs_row, 0, sizeof(int16_t) * (size_t(w) + 2) * 3);
+    const int scan_y = partial ? 0 : y;
     const int stride = fs_max_dim();
     pv_fs_rows_t ctx;
     ctx.row = _fs_lines + size_t(y % 3) * stride;
-    ctx.up = (y > 0) ? _fs_lines + size_t((y - 1) % 3) * stride : nullptr;
+    ctx.up = (scan_y > 0) ? _fs_lines + size_t((y - 1) % 3) * stride : nullptr;
     ctx.dn = has_next ? _fs_lines + size_t((y + 1) % 3) * stride : nullptr;
     ctx.width = w;
     uint_fast16_t pxa = _fs.origin_x;
@@ -203,13 +204,13 @@ namespace lgfx { inline namespace v1 {
     const size_t out_stride = _cfg.panel_width / 2;
     switch (_fs.mode) {
       case epd_mode_t::epd_quality:
-        pv_fs_process_row<pv_quality_policy, diffusion_full>(_buf, out_stride, pxa, pya, sx, sy, ctx, y, _fs_row);
+        pv_fs_process_row<pv_quality_policy, diffusion_full>(_buf, out_stride, pxa, pya, sx, sy, ctx, scan_y, _fs_row);
         break;
       case epd_mode_t::epd_text:
-        pv_fs_process_row<pv_text_policy, diffusion_simple>(_buf, out_stride, pxa, pya, sx, sy, ctx, y, _fs_row);
+        pv_fs_process_row<pv_text_policy, diffusion_simple>(_buf, out_stride, pxa, pya, sx, sy, ctx, scan_y, _fs_row);
         break;
       case epd_mode_t::epd_fast:
-        pv_fs_process_row<pv_fast_policy, diffusion_simple>(_buf, out_stride, pxa, pya, sx, sy, ctx, y, _fs_row);
+        pv_fs_process_row<pv_fast_policy, diffusion_simple>(_buf, out_stride, pxa, pya, sx, sy, ctx, scan_y, _fs_row);
         break;
       default:
         break;
@@ -420,6 +421,8 @@ namespace lgfx { inline namespace v1 {
 
   void Panel_PV61522::writePixels(pixelcopy_t* pc, uint32_t count, bool)
   {
+    // Clipping can leave an empty window or an unsigned end coordinate of -1.
+    if (_xe < _xs || _ye < _ys || _xe >= _width || _ye >= _height) return;
     swap565_t colors[32];
     fs_sync_mode();
     const bool can_stream = (_epd_mode != epd_mode_t::epd_fastest) && _fs_row && _fs_lines;
