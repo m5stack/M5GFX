@@ -620,11 +620,13 @@
     // Single-row int16 serpentine error-diffusion core.
     // diffusion_full: 4-tap (7h+3b+5u+a)/16 (epd_quality).
     // diffusion_simple: 2-tap (3h+5u)>>3 (epd_fast/epd_text).
-    enum pv_diffusion_t { diffusion_full, diffusion_simple };
+    // Isolated rows split error between the next two pixels in scan order.
+    enum pv_diffusion_t { diffusion_full, diffusion_simple, diffusion_horizontal };
 
     template <pv_diffusion_t MODE>
     inline int32_t pv_fs_diffuse(int32_t h, int32_t b, int32_t u, int32_t a)
     {
+      if (MODE == diffusion_horizontal) return (h + b) / 2;
       if (MODE == diffusion_full) return (7 * h + 3 * b + 5 * u + a) / 16;
       return (3 * h + 5 * u) >> 3;
     }
@@ -682,7 +684,11 @@
           q[0] = static_cast<int16_t>(e0);
           q[1] = static_cast<int16_t>(e1);
           q[2] = static_cast<int16_t>(e2);
-          b0 = u0; b1 = u1; b2 = u2;
+          if (MODE == diffusion_horizontal) {
+            b0 = h0; b1 = h1; b2 = h2;
+          } else {
+            b0 = u0; b1 = u1; b2 = u2;
+          }
           h0 = e0; h1 = e1; h2 = e2;
         }
         x += xstep;
@@ -697,7 +703,10 @@
     void pv_fs_process_row(uint8_t* panel, size_t stride, int px0, int py0, int sx, int sy,
                            const pv_fs_rows_t& rows, int y, int16_t* err)
     {
-      if (!(y & 1)) {
+      if (!rows.up && !rows.dn) {
+        if (y & 1) pv_fs_scan_row<Policy, diffusion_horizontal, true>(panel, stride, px0, py0, sx, sy, rows, err);
+        else       pv_fs_scan_row<Policy, diffusion_horizontal, false>(panel, stride, px0, py0, sx, sy, rows, err);
+      } else if (!(y & 1)) {
         pv_fs_scan_row<Policy, MODE, false>(panel, stride, px0, py0, sx, sy, rows, err);
       } else {
         pv_fs_scan_row<Policy, MODE, true>(panel, stride, px0, py0, sx, sy, rows, err);
