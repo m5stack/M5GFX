@@ -173,26 +173,20 @@ namespace lgfx { inline namespace v1 {
     fs_reset();
   }
 
-  void Panel_PV61522::fs_process_row(int y, bool has_next)
+  void Panel_PV61522::fs_emit_row(int origin_x, int logical_y, const swap565_t* row,
+                                  const swap565_t* up, const swap565_t* dn, int w, int scan_y,
+                                  bool has_left, bool has_right)
   {
-    // Only finish can submit the current, incomplete row. Until then a short
-    // span may still be followed by another chunk of the same scanline.
-    const bool partial = y == _fs.y;
-    const int w = partial ? _fs.x : _fs.width;
     if (w <= 0) return;
-    // Start a narrower row independently, without error or text neighbors
-    // from the wider stream. Keep y for the ring buffer and panel position.
-    if (partial) memset(_fs_row, 0, sizeof(int16_t) * (size_t(w) + 2) * 3);
-    const bool isolated = !has_next && (partial || y == 0);
-    const int scan_y = isolated ? _fs.origin_y + y : y;
-    const int stride = fs_max_dim();
     pv_fs_rows_t ctx;
-    ctx.row = _fs_lines + size_t(y % 3) * stride;
-    ctx.up = (!partial && y > 0) ? _fs_lines + size_t((y - 1) % 3) * stride : nullptr;
-    ctx.dn = has_next ? _fs_lines + size_t((y + 1) % 3) * stride : nullptr;
+    ctx.row = row;
+    ctx.up = up;
+    ctx.dn = dn;
     ctx.width = w;
-    uint_fast16_t pxa = _fs.origin_x;
-    uint_fast16_t pya = _fs.origin_y + y;
+    ctx.has_left = has_left;
+    ctx.has_right = has_right;
+    uint_fast16_t pxa = static_cast<uint_fast16_t>(origin_x);
+    uint_fast16_t pya = static_cast<uint_fast16_t>(logical_y);
     _rotate_pos(pxa, pya);
     uint_fast16_t qxa = 0, qya = 0, qxb = 1, qyb = 0;
     _rotate_pos(qxa, qya);
@@ -215,6 +209,25 @@ namespace lgfx { inline namespace v1 {
     }
   }
 
+  void Panel_PV61522::fs_process_row(int y, bool has_next)
+  {
+    // Only finish can submit the current, incomplete row. Until then a short
+    // span may still be followed by another chunk of the same scanline.
+    const bool partial = y == _fs.y;
+    const int w = partial ? _fs.x : _fs.width;
+    if (w <= 0) return;
+    // Clear only the active width when starting a stream (y == 0) or flushing
+    // a narrower partial row without inheriting prior error or text neighbors.
+    if (partial || y == 0) memset(_fs_row, 0, sizeof(int16_t) * (size_t(w) + 2) * 3);
+    const bool isolated = !has_next && (partial || y == 0);
+    const int scan_y = isolated ? _fs.origin_y + y : y;
+    const int stride = fs_max_dim();
+    const swap565_t* row = _fs_lines + size_t(y % 3) * stride;
+    const swap565_t* up = (!partial && y > 0) ? _fs_lines + size_t((y - 1) % 3) * stride : nullptr;
+    const swap565_t* dn = has_next ? _fs_lines + size_t((y + 1) % 3) * stride : nullptr;
+    fs_emit_row(_fs.origin_x, _fs.origin_y + y, row, up, dn, w, scan_y);
+  }
+
   bool Panel_PV61522::fs_begin(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w, uint_fast16_t h,
                                bool width_known)
   {
@@ -226,7 +239,6 @@ namespace lgfx { inline namespace v1 {
     _fs.origin_x = x;
     _fs.origin_y = y;
     _fs.width = width_known ? w : 0;
-    memset(_fs_row, 0, sizeof(int16_t) * (size_t(fs_max_dim()) + 2) * 3);
     return true;
   }
 
@@ -266,7 +278,6 @@ namespace lgfx { inline namespace v1 {
         }
       }
       if (_fs.y > 0) fs_process_row(_fs.y - 1, false);
-      memset(_fs_row, 0, sizeof(int16_t) * (size_t(max_dim) + 2) * 3);
       _fs.x = -1 - col;
     }
     put_nearest_chunk(static_cast<uint_fast16_t>(x), static_cast<uint_fast16_t>(y), colors, mask, count);
@@ -312,13 +323,13 @@ namespace lgfx { inline namespace v1 {
     // Once the first row ends, declared and inferred widths behave alike.
     bool continued = false;
     if (fs_is_active()) {
-      if (!_fs.width && x == _fs.origin_x && y == _fs.origin_y + _fs.y + 1) {
+      if (!_fs.width && static_cast<int>(x) == _fs.origin_x && static_cast<int>(y) == _fs.origin_y + _fs.y + 1) {
         fs_finalize_open_row();
       }
       const int col = fs_col();
       const int limit = _fs.width ? _fs.width : _width - _fs.origin_x;
-      if (x == _fs.origin_x + col && y == _fs.origin_y + _fs.y) {
-        continued = h == 1 ? col + w <= limit : col == 0 && w == _fs.width;
+      if (static_cast<int>(x) == _fs.origin_x + col && static_cast<int>(y) == _fs.origin_y + _fs.y) {
+        continued = h == 1 ? col + static_cast<int>(w) <= limit : col == 0 && static_cast<int>(w) == _fs.width;
       }
     }
     if (!continued) {
@@ -368,7 +379,9 @@ namespace lgfx { inline namespace v1 {
       if (n > row_remaining) n = row_remaining;
       bool ready = false;
       if (can_stream) {
-        if (fs_is_active() && !_fs.width && lx == _fs.origin_x && ly == _fs.origin_y + _fs.y + 1) {
+        if (fs_is_active() && !_fs.width
+         && static_cast<int>(lx) == _fs.origin_x
+         && static_cast<int>(ly) == _fs.origin_y + _fs.y + 1) {
           fs_finalize_open_row();
         }
         if (fs_is_active()) {
@@ -423,13 +436,17 @@ namespace lgfx { inline namespace v1 {
     if (!w || !h) return;
     fs_sync_mode();
     fs_finish();
+    const bool can_dither = (_epd_mode != epd_mode_t::epd_fastest) && _fs_row && _fs_lines
+                         && static_cast<int>(x) + static_cast<int>(w) <= _width
+                         && static_cast<int>(w) <= fs_max_dim();
     const auto start = pc->src_x32;
     swap565_t scratch[32];
     for (uint_fast16_t row = 0; row < h; ++row) {
       const uint_fast16_t ly = y + row;
-      if (_epd_mode != epd_mode_t::epd_fastest && fs_begin(x, ly, w, 1, true)) {
+      if (can_dither && static_cast<int>(y) + static_cast<int>(row) < _height) {
         // Use two idle scanline slots for the blend and its original background.
-        // An unchanged pixel must not disable dithering for the entire row.
+        // Dither only contiguous changed spans so unchanged/transparent pixels
+        // remain intact and do not leak quantization error into neighbors.
         auto blended = _fs_lines;
         auto background = reinterpret_cast<uint8_t*>(_fs_lines + fs_max_dim());
         for (uint_fast16_t i = 0; i < w; ++i) {
@@ -437,10 +454,17 @@ namespace lgfx { inline namespace v1 {
           blended[i] = pv_colors[background[i]];
         }
         pc->fp_copy(blended, 0, w, pc);
-        _fs.y = 1; // Slot zero holds one complete row, ready to quantize.
-        fs_finish();
-        for (uint_fast16_t i = 0; i < w; ++i) {
-          if (blended[i].raw == pv_colors[background[i]].raw) put(x + i, ly, background[i]);
+        uint_fast16_t i = 0;
+        while (i < w) {
+          while (i < w && blended[i].raw == pv_colors[background[i]].raw) ++i;
+          if (i >= w) break;
+          const uint_fast16_t span_x = i;
+          while (i < w && blended[i].raw != pv_colors[background[i]].raw) ++i;
+          const int sw = static_cast<int>(i - span_x);
+          memset(_fs_row, 0, sizeof(int16_t) * (size_t(sw) + 2) * 3);
+          fs_emit_row(static_cast<int>(x) + static_cast<int>(span_x), static_cast<int>(ly),
+                      blended + span_x, nullptr, nullptr, sw, static_cast<int>(ly),
+                      span_x > 0, i < w);
         }
       } else {
         for (uint_fast16_t col = 0; col < w;) {

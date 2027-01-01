@@ -541,7 +541,8 @@
     // Text protection: exact black/white plus near-neutral (chroma<=16)
     // high-contrast (range>=96) 4-neighbor thin-line edges.
     inline bool pv_text_protect(const swap565_t* up, const swap565_t* row, const swap565_t* dn,
-                         int x, int width, int br, int bg, int bb, bool& use_white)
+                         int x, int width, bool has_left, bool has_right,
+                         int br, int bg, int bb, bool& use_white)
     {
       if (br == 0 && bg == 0 && bb == 0) { use_white = false; return true; }
       if (br == 255 && bg == 255 && bb == 255) { use_white = true; return true; }
@@ -549,12 +550,12 @@
       const int mn = br < bg ? (br < bb ? br : bb) : (bg < bb ? bg : bb);
       if (mx - mn > 16) return false;
       int lmn = mx, lmx = mx;
-      if (x > 0) {
+      if (x > 0 || has_left) {
         const int l = pv_light(row[x - 1]);
         if (l < lmn) lmn = l;
         if (l > lmx) lmx = l;
       }
-      if (x + 1 < width) {
+      if (x + 1 < width || has_right) {
         const int l = pv_light(row[x + 1]);
         if (l < lmn) lmn = l;
         if (l > lmx) lmx = l;
@@ -579,6 +580,8 @@
       const swap565_t* row;
       const swap565_t* dn;
       int width;
+      bool has_left;
+      bool has_right;
     };
 
     struct pv_quality_policy {
@@ -607,7 +610,7 @@
                                uint8_t& idx, int32_t& e0, int32_t& e1, int32_t& e2)
       {
         bool use_white = false;
-        if (pv_text_protect(ctx.up, ctx.row, ctx.dn, x, ctx.width, br, bg, bb, use_white)) {
+        if (pv_text_protect(ctx.up, ctx.row, ctx.dn, x, ctx.width, ctx.has_left, ctx.has_right, br, bg, bb, use_white)) {
           idx = use_white ? 1 : 0;
           e0 = e1 = e2 = 0;
           return true;
