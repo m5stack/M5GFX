@@ -13,10 +13,12 @@ namespace lgfx { inline namespace v1 {
   // changing it before refresh does not re-quantize pixels or pending rows.
   // Image and pixel streams use calibrated dithering except in epd_fastest.
   // Color-keyed rows and draws without dithering buffers use nearest matching.
-  // ARGB blending preserves unchanged background pixels. Rectangle copies
-  // move the stored panel codes without re-quantization.
-  // epd_fastest, individual pixels, fills and writeBlock use standard
-  // six-color nearest matching without dithering.
+  // ARGB blending dithers changed spans and preserves unchanged background
+  // pixels without leaking error across them. Rectangle copies move the
+  // stored panel codes without re-quantization.
+  // epd_fastest, individual pixels, writeFillRectPreclipped and writeBlock
+  // use standard six-color nearest matching without dithering
+  // (fillRectAlpha goes through writeImage).
   struct Panel_PV61522 : public Panel_HasBuffer
   {
     Panel_PV61522(int slave_cs, int route);
@@ -68,6 +70,8 @@ namespace lgfx { inline namespace v1 {
     void fs_reset();
     void fs_finalize_open_row();
     void fs_finish();
+    void fs_emit_row(int origin_x, int logical_y, const swap565_t* row,
+                     const swap565_t* up, const swap565_t* dn, int w, int scan_y);
     void fs_process_row(int y, bool has_next);
     bool fs_begin(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w, uint_fast16_t h, bool width_known);
     bool fs_feed_chunk(int x, int y, const swap565_t* colors, uint32_t mask, uint32_t count);
