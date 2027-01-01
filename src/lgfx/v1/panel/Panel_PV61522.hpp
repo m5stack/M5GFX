@@ -71,7 +71,8 @@ namespace lgfx { inline namespace v1 {
     void fs_finalize_open_row();
     void fs_finish();
     void fs_emit_row(int origin_x, int logical_y, const swap565_t* row,
-                     const swap565_t* up, const swap565_t* dn, int w, int scan_y);
+                     const swap565_t* up, const swap565_t* dn, int w, int scan_y,
+                     bool has_left = false, bool has_right = false);
     void fs_process_row(int y, bool has_next);
     bool fs_begin(uint_fast16_t x, uint_fast16_t y, uint_fast16_t w, uint_fast16_t h, bool width_known);
     bool fs_feed_chunk(int x, int y, const swap565_t* colors, uint32_t mask, uint32_t count);

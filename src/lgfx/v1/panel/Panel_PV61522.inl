@@ -174,7 +174,8 @@ namespace lgfx { inline namespace v1 {
   }
 
   void Panel_PV61522::fs_emit_row(int origin_x, int logical_y, const swap565_t* row,
-                                  const swap565_t* up, const swap565_t* dn, int w, int scan_y)
+                                  const swap565_t* up, const swap565_t* dn, int w, int scan_y,
+                                  bool has_left, bool has_right)
   {
     if (w <= 0) return;
     pv_fs_rows_t ctx;
@@ -182,6 +183,8 @@ namespace lgfx { inline namespace v1 {
     ctx.up = up;
     ctx.dn = dn;
     ctx.width = w;
+    ctx.has_left = has_left;
+    ctx.has_right = has_right;
     uint_fast16_t pxa = static_cast<uint_fast16_t>(origin_x);
     uint_fast16_t pya = static_cast<uint_fast16_t>(logical_y);
     _rotate_pos(pxa, pya);
@@ -460,7 +463,8 @@ namespace lgfx { inline namespace v1 {
           const int sw = static_cast<int>(i - span_x);
           memset(_fs_row, 0, sizeof(int16_t) * (size_t(sw) + 2) * 3);
           fs_emit_row(static_cast<int>(x) + static_cast<int>(span_x), static_cast<int>(ly),
-                      blended + span_x, nullptr, nullptr, sw, static_cast<int>(ly));
+                      blended + span_x, nullptr, nullptr, sw, static_cast<int>(ly),
+                      span_x > 0, i < w);
         }
       } else {
         for (uint_fast16_t col = 0; col < w;) {
